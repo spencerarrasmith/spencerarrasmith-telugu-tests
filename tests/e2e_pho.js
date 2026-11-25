@@ -46,8 +46,8 @@ const keys = () => vis().length;
   ok($('g-complete').classList.contains('show') && G().completed === 51, 'session completes with all 51 cleared');
   { const r = P.runs('phonemes').at(-1); ok(r && r.ok === G().completed && r.tries === G().attempts && r.n === G().total && r.end === 'done' && !('dir' in r) && !('isComplete' in P), 'the session is recorded for the Profile page (forward); nothing is marked complete'); }
 
-  // Practice Again: the same 51
+  // Play Again: the same 51
   h.again();
-  ok(G().total === 51 && keys() === 51, 'Practice Again deals the 51 again');
+  ok(G().total === 51 && keys() === 51, 'Play Again deals the 51 again');
   h.done();
 })();

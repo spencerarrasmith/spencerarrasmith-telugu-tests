@@ -35,7 +35,7 @@ module.exports = function load(file, opts = {}) {
     return m.ask === 'sound' ? { prompt: sound, answer: m.key } : { prompt: m.key, answer: sound };
   };
   // For a game with the session popup: open it, change what fn changes, and press Start (a new session).
-  // flip() turns the direction around that way; again() presses "Practice Again" and then Start.
+  // flip() turns the direction around that way; again() presses "Play Again" and then Start.
   const $$ = id => d.getElementById(id);
   const setup = fn => { w.GameSetup.current.open(); if (fn) fn(); $$('setup-start').click(); };
   const flip  = () => setup(() => $$('rev-btn').click());

@@ -125,7 +125,7 @@ const KA = 'క', KH = 'kʰ', AA = 'aː', II = 'iː';
   ok($('c-sub').textContent === 'All 51 sounds correctly written as Telugu syllables.', 'complete text names the direction');
   { const r = P.runs('diacritics').at(-1); ok(r && r.ok === G().completed && r.tries === G().attempts && r.n === G().total && r.end === 'done' && r.dir === 'reverse' && !('isComplete' in P), 'the reverse session is recorded for the Profile page as reversed'); }
   h.again();
-  ok(!$('g-complete').classList.contains('show') && $('g-title').textContent === 'IPA → Diacritics' && kb('c')[0].classList.contains('te'), 'Practice Again stays in reverse');
+  ok(!$('g-complete').classList.contains('show') && $('g-title').textContent === 'IPA → Diacritics' && kb('c')[0].classList.contains('te'), 'Play Again stays in reverse');
 
   /* ── "Keyboard shows syllables" off (Settings): the sign keys stay bare ── */
   { const g = require('./harness')('alphabet/02_diacritics.html', { storage: { 'telugu.settings.v1': JSON.stringify({ notation: 'ipa', syllables: 'off' }) } });

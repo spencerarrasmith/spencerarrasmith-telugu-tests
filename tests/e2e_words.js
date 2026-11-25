@@ -198,7 +198,7 @@ function tools(h) {
 
   /* ══ "Missed guesses reappear" unchecked ══ */
   $('retry-btn').click();
-  ok(!$('setup').hidden && $('setup-misses').value === '2' && $('setup-rounds').value === '3', '"Practice Again" opens the popup with the last session\'s choices');
+  ok(!$('setup').hidden && $('setup-misses').value === '2' && $('setup-rounds').value === '3', '"Play Again" opens the popup with the last session\'s choices');
   slide('setup-misses', $('setup-misses').max); $('missed-again').click(); slide('setup-rounds', 2); $('setup-start').click();
   ok(G().total === 2 && !G().again && G().limit === null && $('s-lives').textContent === HEARTS.none, '2 words; missed words do not come back; no game over (❤️×♾️)');
   {

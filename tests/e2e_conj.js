@@ -51,7 +51,7 @@ const inject = glyphEscaped => w.eval(`(()=>{const i=CLUSTERS.findIndex(c=>c.gly
   { const r = P.runs('conjuncts').at(-1); ok(r && r.ok === G().completed && r.tries === G().attempts && r.n === G().total && r.end === 'done' && !('dir' in r) && !('isComplete' in P), 'the session is recorded for the Profile page (forward); nothing is marked complete'); }
 
   $('retry-btn').click();
-  ok(!$('setup').hidden && $('g-complete').classList.contains('show'), '"Practice Again" opens the session popup');
+  ok(!$('setup').hidden && $('g-complete').classList.contains('show'), '"Play Again" opens the session popup');
   $('include-uncommon').click(); $('setup-start').click();
   ok(live().length === 34 && !btn('ɽ') && G().deck.every(c => c.parts.every(p => p.inBook)), 'checked: the same 34 keys: no uncommon cluster uses a letter out of use (ఱ ౘ ౙ are on the Bookish Telugu page)');
   ok(w.eval('CLUSTERS.filter(c=>!c.core).length') === 9, '9 uncommon clusters available when checked');

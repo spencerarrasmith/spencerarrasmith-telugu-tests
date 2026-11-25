@@ -1,6 +1,6 @@
 const { SITE_DIR } = require('./config');
-// settings.js: the app-wide choices, remembered in this browser: how sounds are written (IPA or ISO), and whether
-// the keyboard shows syllables (కా, క్శ on the keys).
+// settings.js: the app-wide choices, remembered in this browser: how sounds are written (IPA or ISO), whether
+// the keyboard shows syllables (కా, క్శ on the keys), and what three of the games' checkboxes start at.
 const fs = require('fs'), path = require('path');
 const src = fs.readFileSync(path.join(SITE_DIR, 'settings.js'), 'utf8');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
@@ -45,6 +45,15 @@ ok(S.get('notation') === 'ipa' && S.set('notation', 'iso') && S.get('notation') 
   ok(S.set('syllables', 'maybe') === false && S.get('syllables') === 'off', 'anything but on or off is refused');
   ok(S.absorb({ syllables: 'on', _t: Date.now() + 5 }) === true && S.get('syllables') === 'on', 'it syncs as the notation does: a newer copy from another device wins');
   ok(boot(false, { [KEY]: '{"notation":"iso"}' }).TeluguSettings.get('syllables') === 'on', 'a store from before the setting existed reads as on'); }
+
+// What the games' popups start three of their checkboxes at (game-setup.js: an option's `setting`)
+{ const w = boot(), S = w.TeluguSettings;
+  ok(S.get('groupKeyboard') === 'off' && S.get('highlightCorrect') === 'on' && S.get('missedAgain') === 'on', 'the games\' boxes: grouping off, highlight and "Missed guesses reappear" on, as each game had them');
+  ok(['groupKeyboard', 'highlightCorrect', 'missedAgain'].every(n => S.options(n).map(o => o.value).join() === 'on,off' && S.options(n).every(o => o.hint.length > 10)), 'each is on or off, each value with a hint');
+  ok(S.set('groupKeyboard', 'on') && S.set('missedAgain', 'off') && JSON.parse(w.store[KEY]).groupKeyboard === 'on' && JSON.parse(w.store[KEY]).missedAgain === 'off' && S.get('notation') === 'ipa', 'stored beside the others, which they leave alone');
+  ok(S.set('highlightCorrect', true) === false && S.get('highlightCorrect') === 'on', 'anything but on or off is refused');
+  ok(S.absorb({ groupKeyboard: 'off', highlightCorrect: 'off', _t: Date.now() + 5 }) === true && S.get('groupKeyboard') === 'off' && S.get('highlightCorrect') === 'off', 'they sync with the account as the others do');
+  ok(boot(false, { [KEY]: '{"notation":"iso","syllables":"off"}' }).TeluguSettings.get('missedAgain') === 'on', 'a store from before they existed reads as the games\' old defaults'); }
 
 // syncing: each change is stamped (_t); of two copies, the choices made later win
 { const w = boot(), S = w.TeluguSettings; let ev = 0; S.onChange(() => ev++);

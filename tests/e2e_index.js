@@ -122,7 +122,7 @@ ok([...d.querySelectorAll('.section')[1].querySelectorAll('a.tile')].map(a => a.
   ok(!/telugu-data\.js/.test(src) && /Settings\.set\('notation'/.test(src), 'the home page only stores the choice; it loads no letter data');
   /* ── "Keyboard shows syllables": the second setting, a checkbox, on unless turned off ── */
   { const box = d.getElementById('pref-syl'), row = box && box.closest('.pref');
-    ok(row && row.querySelector('.pref-label').textContent === 'Keyboard' && box.closest('label.pref-check').textContent.trim() === 'Shows syllables' && d.querySelectorAll('#prefs .pref').length === 2 && d.querySelectorAll('#prefs .pref')[1] === row,
+    ok(row && row.querySelector('.pref-label').textContent === 'Keyboard' && box.closest('label.pref-check').textContent.trim() === 'Shows syllables' && d.querySelectorAll('#prefs .pref').length === 3 && d.querySelectorAll('#prefs .pref')[1] === row,
       'the Settings menu has a second row, under "Sounds as": Keyboard ☑ Shows syllables');
     ok(box.type === 'checkbox' && box.checked && w.TeluguSettings.get('syllables') === 'on' && /కా కి/.test(row.querySelector('.pref-eg').textContent) && /క్క క్ష/.test(row.querySelector('.pref-eg').textContent), 'checked by default, with an example under it (after క: కా కి …; after క్: క్క క్ష …)');
     box.click();
@@ -131,6 +131,17 @@ ok([...d.querySelectorAll('.section')[1].querySelectorAll('a.tile')].map(a => a.
     w.TeluguSettings.set('syllables', 'on');
     ok(d.getElementById('pref-syl').checked, 'a change made elsewhere (the Telugu Keyboard page, another tab) shows here at once');
     ok(/Settings\.set\('syllables'/.test(src), 'the home page stores it as the notation is stored'); }
+
+  /* ── Games: what three of the games' checkboxes start at ── */
+  { const row = d.querySelectorAll('#prefs .pref')[2], boxes = () => [...d.querySelectorAll('#prefs [data-setting]')];
+    ok(row.querySelector('.pref-label').textContent === 'Games' && boxes().map(b => b.closest('label').textContent.trim()).join('|') === 'Group keyboard phonetically|Highlight correct answer|Missed guesses reappear' && /A game can still change its own/.test(row.querySelector('.pref-eg').textContent),
+      'a third row, Games: the three boxes the games share, with a line saying a game can still change its own');
+    ok(boxes().map(b => b.dataset.setting + '=' + b.checked).join(' ') === 'groupKeyboard=false highlightCorrect=true missedAgain=true', 'they start as the games always did: grouping off, the other two on');
+    boxes()[0].click(); boxes()[2].click();
+    ok(w.TeluguSettings.get('groupKeyboard') === 'on' && w.TeluguSettings.get('missedAgain') === 'off' && w.TeluguSettings.get('highlightCorrect') === 'on', 'each box sets its setting for every game');
+    ok(boxes()[0].checked && !boxes()[2].checked, 'and the menu, drawn again, shows them so');
+    w.TeluguSettings.set('groupKeyboard', 'off'); w.TeluguSettings.set('missedAgain', 'on');
+    ok(!boxes()[0].checked && boxes()[2].checked, 'a change made elsewhere shows here at once'); }
   /* ── a section folds away to its heading line ── */
   {
     const KEY = 'telugu.home.v1';

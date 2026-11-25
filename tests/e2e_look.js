@@ -99,7 +99,7 @@ const upload = (text, name = 'mine.csv') => new Promise(res => { w.eval('onFile'
   ok($('g-complete').classList.contains('show') && $('c-attempts').textContent === String(N) + '' && $('c-accuracy').textContent === '100%', 'perfect run → complete screen: ' + $('c-attempts').textContent + ' attempts, ' + $('c-accuracy').textContent);
   ok(P.runs('lookalikes').length === 0 && P.runCount() === 0 && G().completed === N && !('isComplete' in P), 'a training tool: the finished session is not recorded (it has no chart on the Profile page), and nothing is marked complete');
   $('retry-btn').click();
-  ok(!$('g-complete').classList.contains('show') && total() === 40, 'Practice Again starts a new session');
+  ok(!$('g-complete').classList.contains('show') && total() === 40, 'Play Again starts a new session');
 
   /* ── nothing to practice ── */
   w.eval('BUILTIN.splice(0, BUILTIN.length)'); G().start();

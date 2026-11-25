@@ -21,7 +21,7 @@ const H = '\u2764\uFE0F', L3 = '\u{1F49A}\u{1F90D}\u{1F9E1}', L2 = '\u{1F90D}\u{
   const grouped = () => d.querySelector('#kb-area .gkb').dataset.mode === 'grouped' && d.querySelectorAll('#kb-area .kb-group').length > 1;
   const layout = () => d.querySelector('#kb-area .gkb').dataset.mode === 'layout' && d.querySelectorAll('#kb-area .kb-group').length === 0;
   const lives = () => $('s-lives').hidden ? 'hidden' : $('s-lives').textContent;          // the mistakes left, as the header shows them
-  const reopen = () => w.GameSetup.current.open();           // what "Practice Again" does, without finishing a session first
+  const reopen = () => w.GameSetup.current.open();           // what "Play Again" does, without finishing a session first
   const keys = () => live().length;
 
   /* ── it opens with the page ── */
@@ -89,9 +89,9 @@ const H = '\u2764\uFE0F', L3 = '\u{1F49A}\u{1F90D}\u{1F9E1}', L2 = '\u{1F90D}\u{
   ok($('c-attempts').textContent === '4' && $('c-accuracy').textContent === '25%' && $('c-errors').textContent === '3', 'its numbers: 4 attempts, 25%, 3 errors');
   ok(JSON.stringify(P.runs('phonemes').map(r => [r.n, r.ok, r.tries, r.end, r.dir])) === '[[5,1,4,"out","reverse"]]' && P.misses().length >= 1 && P.misses().every(m => m.game === 'phonemes-reverse'), 'the session is recorded as one that ended early (5 cards, 1 correct, 4 answers, reversed); the misses still go to Review');
 
-  /* ── Practice Again asks again, with the last choices ── */
+  /* ── Play Again asks again, with the last choices ── */
   $('retry-btn').click();
-  ok(open() && $('setup-rounds').value === '5' && $('setup-rounds-n').value === '5' && $('setup-misses-out').textContent === '3' && $('setup-dir').textContent === 'IPA → Telugu' && $('g-complete').classList.contains('show'), '"Practice Again" opens the popup with the last choices; nothing is dealt yet');
+  ok(open() && $('setup-rounds').value === '5' && $('setup-rounds-n').value === '5' && $('setup-misses-out').textContent === '3' && $('setup-dir').textContent === 'IPA → Telugu' && $('g-complete').classList.contains('show'), '"Play Again" opens the popup with the last choices; nothing is dealt yet');
   $('rev-btn').click(); slide('setup-misses', w.GameSetup.MISS_STOPS + 1); typeRounds('3');
   press('Enter');
   ok(!open() && G().total === 3 && G().limit === null && $('g-title').textContent === 'Telugu → IPA' && lives() === EVER && $('s-lives').closest('.g-stats') && !$('g-complete').classList.contains('show'), 'Enter starts: 3 rounds, forward, unlimited (the header reads ❤️×♾️)');
@@ -179,7 +179,7 @@ const H = '\u2764\uFE0F', L3 = '\u{1F49A}\u{1F90D}\u{1F9E1}', L2 = '\u{1F90D}\u{
     'four answers end the session, each character shown once: ' + $('c-sub').textContent);
   ok($('c-attempts').textContent === '4' && $('c-accuracy').textContent === '75%' && $('c-errors').textContent === '1' && JSON.stringify([P.runs('phonemes').at(-1)].map(r => [r.n, r.ok, r.tries, r.end])) === '[[4,3,4,"done"]]', 'its numbers: 4 attempts, 75%, 1 error; recorded as 3 correct of 4');
   $('retry-btn').click();
-  ok(!$('missed-again').checked, '"Practice Again" opens the popup with the box still unchecked');
+  ok(!$('missed-again').checked, '"Play Again" opens the popup with the box still unchecked');
   $('missed-again').click(); $('setup-cancel').click();
   ok(!$('missed-again').checked, 'Cancel puts the box back as it was');
   reopen(); $('missed-again').click(); $('setup-start').click();
@@ -219,7 +219,7 @@ const H = '\u2764\uFE0F', L3 = '\u{1F49A}\u{1F90D}\u{1F9E1}', L2 = '\u{1F90D}\u{
     wrong(); await tick(); await tick();
     ok(G().over && lives() === RING && $('g-complete').classList.contains('show') && $('c-title').textContent === 'Game Over' && $('c-sub').textContent === '1 of 6 cleared. Game over at 3 mistakes.' && P.runs('diacritics').at(-1).end === 'out' && P.runs('diacritics').at(-1).dir === 'reverse', 'Diacritics: the third mistake is game over (recorded as ended early, reversed): ' + $('c-sub').textContent);
     $('retry-btn').click();
-    ok(!$('setup').hidden && $('setup-rounds').value === '6' && $('setup-misses-out').textContent === '3' && $('setup-dir').textContent === 'IPA → Diacritics', 'Diacritics: "Practice Again" opens the popup with the last choices');
+    ok(!$('setup').hidden && $('setup-rounds').value === '6' && $('setup-misses-out').textContent === '3' && $('setup-dir').textContent === 'IPA → Diacritics', 'Diacritics: "Play Again" opens the popup with the last choices');
     $('rev-btn').click(); slide('setup-rounds', 51); slide('setup-misses', w.GameSetup.MISS_STOPS + 1); $('group-kb').click();
     $('setup-start').click();
     ok(G().total === 51 && G().limit === null && lives() === EVER && kb('c').length === 35 && kb('v').length === 17 && layout() && $('g-title').textContent === 'Diacritics → IPA',
@@ -265,7 +265,7 @@ const H = '\u2764\uFE0F', L3 = '\u{1F49A}\u{1F90D}\u{1F9E1}', L2 = '\u{1F90D}\u{
     let n = 0; while (G().deck.length && n++ < 200) { right(); await tick(); await tick(); }
     ok($('g-complete').classList.contains('show') && $('c-title').textContent === 'Session Complete!' && P.runs('conjuncts').length === 1 && P.runs('conjuncts')[0].n === 40 && P.runs('conjuncts')[0].end === 'done', 'Conjuncts: the usual 40 is recorded for the Profile page');
     $('retry-btn').click();
-    ok(!$('setup').hidden && $('setup-rounds').value === '40', 'Conjuncts: "Practice Again" opens the popup, still at 40');
+    ok(!$('setup').hidden && $('setup-rounds').value === '40', 'Conjuncts: "Play Again" opens the popup, still at 40');
     slide('setup-rounds', 83); $('setup-start').click();
     ok(G().total === 83 && new Set(G().deck.map(c => c.glyph)).size === 83 && G().deck.every(c => c.core), 'Conjuncts: the slider at its top end deals every common cluster once: 83');
     w.GameSetup.current.open();
@@ -290,6 +290,39 @@ const H = '\u2764\uFE0F', L3 = '\u{1F49A}\u{1F90D}\u{1F9E1}', L2 = '\u{1F90D}\u{
     let went = null; const f = load(PAGE, { setup: 'open', before: win => { Object.defineProperty(win, 'parent', { configurable: true, value: { location: { set hash(v) { went = v; } } } }); } });
     f.$('setup-cancel').click();
     ok(went === '#/', 'Conjuncts: Cancel before anything is played goes back to Home');
+  }
+
+  /* ── the Settings menu's Games row: where the shared boxes start ── */
+  {
+    const SKEY = 'telugu.settings.v1';
+    const g = load('alphabet/04_words.html', { setup: 'open', storage: { [SKEY]: JSON.stringify({ notation: 'ipa', groupKeyboard: 'on', highlightCorrect: 'off', missedAgain: 'off' }) } });
+    const box = id => g.$(id).checked, stored = () => JSON.parse(g.w.localStorage.getItem(SKEY));
+    ok(box('group-kb') && !box('highlight-correct') && !box('missed-again'), 'Words: the popup\'s boxes start as the Settings menu says (grouped; no highlight; missed words not again)');
+    g.$('setup-start').click();
+    ok(g.d.querySelector('#kb-area .gkb').dataset.mode === 'grouped' && g.game().again === false, 'Words: and the game plays so');
+    g.w.GameSetup.current.open(); g.$('group-kb').click(); g.$('setup-start').click();
+    ok(!box('group-kb') && stored().groupKeyboard === 'on' && g.d.querySelector('#kb-area .gkb').dataset.mode === 'layout', 'Words: a box changed in the game is for this game: the setting stays as it was');
+    g.w.TeluguSettings.set('highlightCorrect', 'on');
+    ok(box('highlight-correct') && !box('group-kb'), 'Words: a setting changed meanwhile (in another tab) reaches the open game; the box changed here holds, as its setting did not change');
+    g.w.TeluguSettings.set('groupKeyboard', 'off'); g.w.TeluguSettings.set('groupKeyboard', 'on');
+    ok(box('group-kb') && g.d.querySelector('#kb-area .gkb').dataset.mode === 'grouped', 'Words: when that setting itself changes, the box follows it, and the keyboard with it');
+    g.w.GameSetup.current.open(); g.w.TeluguSettings.set('missedAgain', 'on'); g.$('setup-cancel').click();
+    ok(box('missed-again'), 'Words: Cancel does not undo a setting changed while the popup was open');
+    const dia = load('alphabet/02_diacritics.html', { setup: 'open', storage: { [SKEY]: JSON.stringify({ groupKeyboard: 'on', highlightCorrect: 'off', missedAgain: 'off' }) } });
+    ok(dia.$('group-kb').checked && !dia.$('missed-again').checked && !dia.$('highlight-correct'), 'Diacritics: its two shared boxes start from the settings too (it has no highlight option)');
+    const pho = load('alphabet/01_phonemes.html', { setup: 'open' });
+    ok(!pho.$('group-kb').checked && pho.$('highlight-correct').checked && pho.$('missed-again').checked, 'with nothing stored, the boxes start as before: grouping off, the other two on');
+  }
+
+  /* ── the complete screen: Home and Play Again ── */
+  {
+    let went = null; const f = load('alphabet/01_phonemes.html', { setup: 'open', before: win => { Object.defineProperty(win, 'parent', { configurable: true, value: { location: { set hash(v) { went = v; } } } }); } });
+    f.$('setup-rounds').value = f.$('setup-rounds-n').value = '1'; f.$('setup-start').click();
+    [...f.d.querySelectorAll('#kb-area button.kb-btn[data-ch]')].find(b => b.dataset.ch === f.game().current.ch).click();
+    await f.tick(); await f.tick();
+    ok(f.$('g-complete').classList.contains('show') && f.$('home-btn').textContent === 'Home' && f.$('retry-btn').textContent === 'Play Again', 'a finished session offers Home and Play Again');
+    f.$('home-btn').click();
+    ok(went === '#/', 'Home goes back to the app\'s home view');
   }
   h.done();
 })();

@@ -65,7 +65,7 @@ const inject = (cIpa, vSign) => { w.eval(`(()=>{const c=CONSONANTS.find(x=>x.ipa
   { const r = P.runs('diacritics').at(-1); ok(r && r.ok === G().completed && r.tries === G().attempts && r.n === G().total && r.end === 'done' && !('dir' in r) && !('isComplete' in P), 'the session is recorded for the Profile page (forward); nothing is marked complete'); }
 
   $('retry-btn').click();
-  ok(!$('setup').hidden && $('g-complete').classList.contains('show'), '"Practice Again" opens the session popup');
+  ok(!$('setup').hidden && $('g-complete').classList.contains('show'), '"Play Again" opens the session popup');
   ok($('setup-rounds').max === '51', 'the most rounds is 51: there are no extra letters to add');
   $('setup-start').click();
   ok(G().total === 51 && n('c') === 35 && n('v') === 17 && !G().deck.some(c => /[ఱౘౙౢౣ]/.test(c.glyph)), 'a new session: 51 cards on the same 35 + 17 keys, none with ఱ ౘ ౙ ౢ ౣ');

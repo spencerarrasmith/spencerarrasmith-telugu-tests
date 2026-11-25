@@ -307,6 +307,16 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
       vp.n + ' Diacritics reversed: with క్ష picked the sign keys read క్షా … క్షౌ, each inside its key, and nothing moves ' + d1.over.join(' '));
     await gp.close();
   }
+  // The complete screen inside the app: Home and Play Again under the results; Home goes back to the home view
+  { const fc = await frameOf('phonemes');
+    await fc.evaluate(() => { document.getElementById('setup-rounds').value = document.getElementById('setup-rounds-n').value = '1'; }); await fc.click('#setup-start');
+    await fc.evaluate(() => { const ch = GameCore.current.current.ch; [...document.querySelectorAll('#kb-area button.kb-btn[data-ch]')].find(b => b.dataset.ch === ch).click(); }); await pg.waitForTimeout(900);
+    const cs = await fc.evaluate(() => { const r = id => document.getElementById(id).getBoundingClientRect(), st = document.querySelector('.c-stats').getBoundingClientRect(), h = r('home-btn'), a = r('retry-btn'), cs = getComputedStyle(document.getElementById('home-btn'));
+      return document.getElementById('g-complete').classList.contains('show') && h.top > st.bottom && Math.abs(h.top - a.top) < 1 && Math.abs(h.height - a.height) < 1 && h.right < a.left && cs.backgroundColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(document.getElementById('retry-btn')).backgroundColor !== 'rgba(0, 0, 0, 0)'; });
+    ok(cs, 'complete screen: Home (outlined) and Play Again (filled) side by side, one height, beneath the results');
+    await fc.click('#home-btn'); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => location.hash) === '#/', 'Home goes back to the app\'s home view: ' + await pg.evaluate(() => location.hash));
+    await pg.evaluate(() => { location.hash = ''; }); await pg.waitForTimeout(150); }
   fr0 = await frameOf('lookalike-builder');
   ok(await fr0.evaluate(() => document.querySelectorAll('#kCons .key').length === TeluguData.consonants.length && document.querySelectorAll('#kDigits .key').length === TeluguData.digits.length && !!LookalikeData.rows), 'the Lookalike Builder draws its keys from TeluguData and has LookalikeData\'s CSV reader');
   // its bar (the switch, the character, its lookalikes) stays under the header while the keyboard scrolls

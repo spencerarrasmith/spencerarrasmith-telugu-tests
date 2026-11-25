@@ -77,14 +77,17 @@ const page = () => { const w = new JSDOM(PAGE, { runScripts: 'dangerously', url:
   await tick();
   ok($('g-complete').classList.contains('show') && $('g-main').style.display === 'none' && g.completed === 3 && g.deck.length === 0 && g.current === null, 'last card cleared: complete screen shown, playing area hidden');
   ok($('c-sub').textContent === 'All 3 done.' && $('c-attempts').textContent === '6' && $('c-accuracy').textContent === '50%' && $('c-errors').textContent === '3', 'complete screen: doneText, 6 attempts, 50%, 3 errors');
+  const acts = $('g-complete').querySelector('.c-actions');
+  ok(acts && acts.previousElementSibling.classList.contains('c-stats') && [...acts.children].map(b => b.id + ':' + b.textContent).join('|') === 'home-btn:Home|retry-btn:Play Again' && [...acts.children].every(b => b.tagName === 'BUTTON' && b.type === 'button') && $('home-btn').classList.contains('c-home'),
+    'beneath the results, two buttons: Home (the quiet one), then Play Again (where it goes is checked in a real browser, e2e_browser)');
   const saved = JSON.parse(w.localStorage.getItem('telugu.progress.v1')), run = P.runs('demo')[0];
   ok(P.runs('demo').length === 1 && run.n === 3 && run.ok === 3 && run.tries === 6 && run.end === 'done' && !('dir' in run) && run.t <= Date.now() && !('done' in saved) && !('isComplete' in P),
     'the session is recorded for the Profile page (3 cards, 3 correct, 6 answers, finished); nothing is marked "complete"');
   g.judge(true); ok(g.attempts === 6, 'judge() after the round is over does nothing');
 
-  /* Practice Again */
+  /* Play Again */
   $('retry-btn').click();
-  ok(pools === 2 && started === 2 && g.total === 3 && g.completed === 0 && g.attempts === 0 && !g.locked && !$('g-complete').classList.contains('show') && $('g-main').style.display === '', '"Practice Again" deals a fresh round');
+  ok(pools === 2 && started === 2 && g.total === 3 && g.completed === 0 && g.attempts === 0 && !g.locked && !$('g-complete').classList.contains('show') && $('g-main').style.display === '', '"Play Again" deals a fresh round');
 
   /* options */
   const p2 = page(); const g2 = p2.w.GameCore.create({ id: 'fast', okMs: 10, errMs: 20, pool: () => [{ k: 1 }, { k: 2 }], render() {} });
@@ -150,7 +153,7 @@ const page = () => { const w = new JSDOM(PAGE, { runScripts: 'dangerously', url:
     ok($('c-attempts').textContent === '4' && $('c-accuracy').textContent === '25%' && $('c-errors').textContent === '3' && JSON.stringify(P.runs('sized').map(r => [r.n, r.ok, r.tries, r.end])) === '[[4,1,4,"out"]]', 'its numbers are for what was played, and it is recorded as a session that ended early (4 cards, 1 correct, 4 answers)');
     g.judge(true); ok(g.attempts === 4, 'judge() after it does nothing');
     $('retry-btn').click();
-    ok(retried === 1 && g.over && $('g-complete').classList.contains('show'), 'with onRetry, "Practice Again" hands over to the page and deals nothing itself');
+    ok(retried === 1 && g.over && $('g-complete').classList.contains('show'), 'with onRetry, "Play Again" hands over to the page and deals nothing itself');
     g.start({ misses: 1 });
     ok(g.limit === 1 && g.left === 1 && lives() === L1 && !$('s-lives').classList.contains('out'), 'misses: 1, the least: one heart');
     g.judge(false); await tick();
