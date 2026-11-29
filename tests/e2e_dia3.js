@@ -3,8 +3,8 @@ const { w, d, tick, ok, $ } = h;
 const G = h.game;                                          // the round: G().deck, .current, .total, .completed
 const D = w.TeluguData, P = w.TeluguProgress;
 const kb     = k => [...d.querySelectorAll(`#kb-area button.kb-btn[data-kind="${k}"]`)];
-const groups = () => d.querySelectorAll('#kb-area .kb-group').length;
-const labels = () => [...d.querySelectorAll('#kb-area .kb-label')].map(x => x.textContent);
+const groups = () => d.querySelectorAll('#kb-area .kb-group:not(.kb-group-back)').length;
+const labels = () => [...d.querySelectorAll('#kb-area .kb-group:not(.kb-group-back) .kb-label')].map(x => x.textContent);
 const mode   = () => d.querySelector('#kb-area .gkb').dataset.mode;
 const faces  = (page, i) => [...d.querySelectorAll(`#kb-area .gkb-${page} > .kb-row`)[i].children].map(b => (b.classList.contains('gkb-off') ? '·' : '') + b.textContent).join(' ');
 const chOf   = ipa => w.eval(`CONSONANTS.find(c => c.ipa === ${JSON.stringify(ipa)}).ch`);     // the letter a consonant key stands for
@@ -15,7 +15,7 @@ const inject = (cIpa, vIpa) => w.eval(`(()=>{const c=CONSONANTS.find(x=>x.ipa===
 const cur = () => G().current;
 const KA = 'క', KH = 'kʰ', AA = 'aː', II = 'iː';
 (async () => {
-  ok(!$('group-kb').checked && $('cat-badge').style.visibility === 'hidden' && d.querySelectorAll('#kb-area .kb-label').length === 0, 'not grouped to begin with: the Telugu keyboard\'s layout, no label on the card');
+  ok(!$('group-kb').checked && $('cat-badge').style.visibility === 'hidden' && d.querySelectorAll('#kb-area .kb-group:not(.kb-group-back) .kb-label').length === 0, 'not grouped to begin with: the Telugu keyboard\'s layout, no label on the card');
   $('group-kb').click();                                    // on for the rest of this suite, which is mostly about the grouped keyboard
   /* ── the swap button ── */
   ok($('rev-btn') && $('rev-btn').textContent === '🔀' && $('rev-btn').getAttribute('aria-pressed') === 'false', 'swap button present (same 🔀 as Phonemes)');

@@ -236,18 +236,25 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
   let ft = await fits();
   ok(ft.bad.length === 0 && !ft.sideways && ft.sizes[1] === ft.sizes[2] && ft.sizes[2] > ft.sizes[3] && ft.sizes[3] > ft.sizes[4] && ft.sizes[4] > ft.sizes[5] && ft.sizes[5] >= 40,
     'Words: all 250 words fit inside the card with room to spare; longer words are set smaller (' + [1, 2, 3, 4, 5].map(n => ft.sizes[n]).join(', ') + 'px) ' + ft.bad.join(' '));
-  // a wrong pick: the character turns red, the key pressed red, the right key lit, for a second and a half
-  await fr0.evaluate(() => { GameCore.current.put(TeluguWords.get('పుస్తకం')); const hit = ipa => [...document.querySelectorAll('.kb-btn')].find(b => b.dataset.ipa === ipa).click(); hit('p'); hit('u'); hit('s'); hit('k'); });
-  await pg.waitForTimeout(500);
-  ok(await fr0.evaluate(([ACCENT, TEXT, ERROR, SUCCESS]) => { const c = s => getComputedStyle(document.querySelector(s)), key = ipa => getComputedStyle([...document.querySelectorAll('.kb-btn')].find(b => b.dataset.ipa === ipa));
-    const syl = [...document.querySelectorAll('#tel-char .syl')].map(e => getComputedStyle(e).color), boxes = [...document.querySelectorAll('.sp-slot')];
-    return syl.join('|') === [TEXT, ERROR, TEXT].join('|') && key('k').color === ERROR && key('k').boxShadow.startsWith(ERROR) && key('t̪').color === SUCCESS && key('t̪').boxShadow.startsWith(SUCCESS) && c('#feedback').color === ERROR && document.getElementById('feedback').textContent === '✗  /k/'
-      && getComputedStyle(boxes[3]).borderBottomColor === ERROR && getComputedStyle(boxes[3]).color === ERROR && getComputedStyle(boxes[4]).borderBottomStyle === 'dashed' && boxes.slice(0, 5).map(b => b.textContent).join(' ') === 'p u s t̪ ɐ' && GameCore.current.locked; }, [ACCENT, TEXT, ERROR, SUCCESS]),
-    'Words: a wrong pick turns that character red; the key pressed is red, the right key green (each with a bar of its color along the bottom), the missed box\'s line red, the box never asked dashed; the game is held');
-  await pg.waitForTimeout(1300);
-  ok(await fr0.evaluate(([ACCENT, TEXT, ERROR]) => [...document.querySelectorAll('#tel-char .syl')].map(e => getComputedStyle(e).color).join('|') === [TEXT, ERROR, ACCENT].join('|') && !GameCore.current.locked && document.getElementById('feedback').textContent === ''
-      && !document.querySelector('.kb-btn.ok, .kb-btn.err') && !!document.querySelector('.sp-syl.now .sp-slot.cur'), [ACCENT, TEXT, ERROR]),
-    'Words: a second and a half later play has moved on: the next character is gold, the missed one stays red, the keys are clear');
+  // a wrong pick is not judged; the last pick checks the word: the wrong character red, its wrong box red, for a second and a half
+  await fr0.evaluate(() => { GameCore.current.put(TeluguWords.get('పుస్తకం')); const hit = ipa => [...document.querySelectorAll('#kb-area button.kb-btn')].find(b => b.dataset.ipa === ipa).click(); hit('p'); hit('u'); hit('s'); hit('k'); });
+  ok(await fr0.evaluate(([ACCENT, TEXT]) => { const syl = [...document.querySelectorAll('#tel-char .syl')].map(e => getComputedStyle(e).color), boxes = [...document.querySelectorAll('.sp-slot')];
+    return syl.join('|') === [TEXT, ACCENT, TEXT].join('|') && boxes.slice(0, 4).map(b => b.textContent).join(' ') === 'p u s k' && !document.querySelector('.sp-slot.slip, .kb-btn.ok, .kb-btn.err') && !document.getElementById('char-card').classList.contains('wrong')
+      && getComputedStyle(document.querySelector('#kb-area .gkb-back')).opacity === '1' && !GameCore.current.locked; }, [ACCENT, TEXT]),
+    'Words: a wrong pick is not judged: it fills its box with no mark anywhere, the character stays gold, and ⌫ is lit');
+  await fr0.click('#kb-area .gkb-letters .gkb-back');
+  await fr0.evaluate(() => { const parts = GameCore.current.current.syllables.flatMap(s => s.parts); const hit = (k, ipa) => [...document.querySelectorAll('#kb-area button.kb-btn')].find(b => b.dataset.kind === k && b.dataset.ipa === ipa).click();
+    hit('c', 'k'); parts.slice(4).forEach(p => hit(p.kind, p.key)); });
+  await pg.waitForTimeout(400);                          // past the colors' fade
+  { const res = await fr0.evaluate(([ACCENT, TEXT, ERROR]) => { const c = s => getComputedStyle(document.querySelector(s)), syl = [...document.querySelectorAll('#tel-char .syl')].map(e => getComputedStyle(e).color), boxes = [...document.querySelectorAll('.sp-slot')];
+    return syl.join('|') === [TEXT, ERROR, TEXT].join('|') && c('#feedback').color === ERROR && document.getElementById('feedback').textContent === '✗  2 of 3 characters right  ·  /pust̪ɐkɐm/'
+      && getComputedStyle(boxes[3]).borderBottomColor === ERROR && getComputedStyle(boxes[3]).color === ERROR && boxes[3].textContent === 'k' && document.querySelectorAll('.sp-slot.slip').length === 1
+      && c('#kb-area .gkb-back').opacity === '0.3' && GameCore.current.locked || JSON.stringify({ syl, fb: document.getElementById('feedback').textContent, b3: boxes[3] && [boxes[3].textContent, getComputedStyle(boxes[3]).color], slips: document.querySelectorAll('.sp-slot.slip').length, op: c('#kb-area .gkb-back').opacity, locked: GameCore.current.locked, te: GameCore.current.current && GameCore.current.current.te }); }, [ACCENT, TEXT, ERROR]);
+  ok(res === true,
+    'Words: ⌫ takes a pick back; the last pick checks the word: the character with a wrong sound red, that box red (showing what was picked), the line saying how much was right; ⌫ dimmed; the game is held' + (res === true ? '' : ' ' + res)); }
+  await pg.waitForTimeout(1600);
+  ok(await fr0.evaluate(() => !GameCore.current.locked && GameCore.current.current.te !== 'పుస్తకం' && !document.querySelector('.sp-slot.slip') && document.getElementById('feedback').classList.contains('hint')),
+    'Words: a second and a half later the next word is up, clean');
   // on a phone: the vowel keyboard comes first, the longest words still fit, nothing scrolls sideways
   await pg.evaluate(() => { location.hash = '#/'; }); await pg.waitForTimeout(150);
   {
@@ -262,6 +269,15 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
         en: x(document.getElementById('word-en')).bottom <= x(card).top, sideways: document.documentElement.scrollWidth > innerWidth, header: x(document.getElementById('s-lives')).right <= innerWidth }; });
     ok(r.bad.length === 0 && !r.sideways && r.card === 358 && r.sizes[5] < r.sizes[4] && r.sizes[4] < r.sizes[3], 'Words on a phone (390px): the card takes the width there is (358px) and every word still fits, the long ones a size smaller (' + [3, 4, 5].map(n => r.sizes[n]).join(', ') + 'px) ' + r.bad.join(' '));
     ok(r.vFirst && r.spell && r.boxes && r.en && r.header, 'Words on a phone: the keyboard fits the screen, every face inside its key; the eleven boxes of the longest word wrap inside the screen; the header fits');
+    // the keyboard stays put while words are spelled, ⌫'d, and checked (the hint is one line, so its going moves nothing)
+    await ph.evaluate(() => GameCore.current.start()); await ph.waitForTimeout(100);
+    const tops = await ph.evaluate(async () => { const moved = [];       // within each word (a long word's boxes wrap to two rows on a phone, so words differ)
+      for (let r = 0; r < 4; r++) { const seen = new Set(), top = () => seen.add(Math.round(document.querySelector('#kb-area .gkb').getBoundingClientRect().top)), parts = GameCore.current.current.syllables.flatMap(s => s.parts), te = GameCore.current.current.te; top();
+        parts.forEach((p, i) => { const [k, v] = i === 0 && r % 2 ? ['c', 'k'] : [p.kind, p.key]; [...document.querySelectorAll('#kb-area button.kb-btn')].find(b => b.dataset.kind === k && b.dataset.ipa === v).click(); top();
+          if (i === 0) { document.querySelector('#kb-area .gkb-back').click(); top(); [...document.querySelectorAll('#kb-area button.kb-btn')].find(b => b.dataset.kind === k && b.dataset.ipa === v).click(); } });
+        top(); await new Promise(res => setTimeout(res, 300)); top(); if (seen.size > 1) moved.push(te + ' ' + [...seen].join('/')); await new Promise(res => setTimeout(res, 1300)); }
+      return moved; });
+    ok(tops.length === 0, 'Words on a phone: within a word the keyboard stays put through picks, ⌫, and the check, right or wrong ' + tops.join(', '));
     await ph.close();
   }
   // The games' keyboard (telugu-keyboard.js board()): always the whole Telugu keyboard, both pages; what a game does not use is dimmed

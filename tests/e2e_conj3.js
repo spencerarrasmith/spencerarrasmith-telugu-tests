@@ -7,15 +7,15 @@ const kb     = () => [...d.querySelectorAll('#kb-area button.kb-btn[data-ipa]')]
 const joining = () => d.querySelector('#kb-area .gkb').classList.contains('joining');
 const key    = ch => kb().find(b => b.dataset.ch === ch);
 const ipaKey = ipa => kb().find(b => b.dataset.ipa === ipa);
-const groups = () => d.querySelectorAll('#kb-area .kb-group').length;
-const labels = () => [...d.querySelectorAll('#kb-area .kb-label')].map(x => x.textContent);
+const groups = () => d.querySelectorAll('#kb-area .kb-group:not(.kb-group-back)').length;
+const labels = () => [...d.querySelectorAll('#kb-area .kb-group:not(.kb-group-back) .kb-label')].map(x => x.textContent);
 const slots  = () => [...d.querySelectorAll('#slots .slot')];
 const vals   = () => slots().map(s => s.querySelector('.slot-val').textContent).join('|');
 const put    = g => G().put(D.clusters.find(c => c.glyph === g));
 const clickBox = id => $(id).click();
 const KSHA = 'క్ష', JNA = 'జ్ఞ', STRA = 'ష్ట్ర', NKA = 'ఙ్క';
 (async () => {
-  ok(!$('group-kb').checked && $('cat-badge').style.visibility === 'hidden' && d.querySelectorAll('#kb-area .kb-label').length === 0, 'not grouped to begin with: the Telugu keyboard\'s layout, no label on the card');
+  ok(!$('group-kb').checked && $('cat-badge').style.visibility === 'hidden' && d.querySelectorAll('#kb-area .kb-group:not(.kb-group-back) .kb-label').length === 0, 'not grouped to begin with: the Telugu keyboard\'s layout, no label on the card');
   $('group-kb').click();                                    // on for the rest of this suite, which is mostly about the grouped keyboard
   /* ── the swap button ── */
   ok($('rev-btn') && $('rev-btn').textContent === '🔀' && $('rev-btn').getAttribute('aria-pressed') === 'false', 'swap button present (same 🔀 as Phonemes and Diacritics)');

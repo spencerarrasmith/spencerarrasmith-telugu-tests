@@ -57,7 +57,12 @@ kb.relabel(); ok(shown() === 'క,ష,య', 'relabel() puts every label back');
 kb = K.board(host, { grouped: true, groups: ['Consonants', 'Vowels'], keys: [key('అ'), key('క'), key('ఖ', { hidden: true }), key('ష')] });
 const gs = [...host.querySelectorAll('.kb-group')];
 ok(kb.el.dataset.mode === 'grouped' && gs.map(g => g.querySelector('.kb-label').textContent + ':' + [...g.querySelectorAll('button')].map(b => b.textContent).join('')).join(' ') === 'Consonants:కష Vowels:అ', 'grouped: one labeled group each, in `groups` order, hidden keys left out');
-ok(!host.querySelector('.gkb-page, .gkb-off, .gkb-flip, .gkb-back') && gs.every(g => g.style.getPropertyValue('--k') === String(g.querySelectorAll('button').length)), 'no pages and nothing dimmed; each group as wide as its keys (--k)');
+ok(!host.querySelector('.gkb-page, .gkb-off, .gkb-flip, .gkb-back') && gs.every(g => g.style.getPropertyValue('--k') === String(g.querySelectorAll('button').length)), 'no pages and nothing dimmed; each group as wide as its keys (--k); no ⌫ unless the game asks for one');
+backs = 0;
+kb = K.board(host, { grouped: true, keys: [key('క')], onBack: () => backs++ });
+{ const last = host.querySelector('.gkb > .kb-group:last-child'), d0 = last.querySelector('button.gkb-back');
+  ok(last.classList.contains('kb-group-back') && last.querySelector('.kb-label').textContent === '\u00a0' && d0 && d0.disabled, 'grouped, with onBack: ⌫ is a group of its own, last, unlabeled (a label\'s height, so it lines up), and off');
+  kb.back(true); d0.click(); ok(!d0.disabled && backs === 1, 'back(true) turns it on; a tap calls onBack'); }
 
 /* ── "Keyboard shows syllables" ── */
 ok(K.syllables() === true && page({ syllables: 'off' }).TeluguKeyboard.syllables() === false && page({ notation: 'iso' }).TeluguKeyboard.syllables() === true, 'syllables() reads the app setting: on unless it was turned off');

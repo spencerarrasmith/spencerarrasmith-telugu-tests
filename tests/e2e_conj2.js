@@ -5,8 +5,8 @@ const h = require('./harness')('alphabet/03_conjuncts.html');
 const { w, d, tick, ok, front, $ } = h;
 const G = h.game;                                          // the round: G().deck, .current, .total, .completed
 const kb     = () => [...d.querySelectorAll('#kb-area button.kb-btn[data-ipa]')];
-const groups = () => d.querySelectorAll('#kb-area .kb-group').length;
-const labels = () => d.querySelectorAll('#kb-area .kb-label').length;
+const groups = () => d.querySelectorAll('#kb-area .kb-group:not(.kb-group-back)').length;
+const labels = () => d.querySelectorAll('#kb-area .kb-group:not(.kb-group-back) .kb-label').length;
 const mode   = () => d.querySelector('#kb-area .gkb').dataset.mode;
 const backs  = () => [...d.querySelectorAll('#kb-area .gkb-back')];
 const backOn = () => backs().map(b => !b.disabled).join();
@@ -26,7 +26,9 @@ const inject = g => w.eval(`(()=>{const i=CLUSTERS.findIndex(c=>c.glyph==='${g}'
   /* ── laid out, or grouped ── */
   ok(mode() === 'layout' && groups() === 0 && labels() === 0 && $('cat-badge').style.visibility === 'hidden', 'to begin with: the Telugu keyboard\'s layout, and no category label on the card');
   clickBox('group-kb');
-  ok(mode() === 'grouped' && groups() === 7 && labels() === 7 && $('cat-badge').style.visibility === '' && !d.querySelector('#kb-area .gkb-off') && backs().length === 0, 'checked: seven groups by place, labeled, the card labeled; only the game\'s keys (no dimmed vowels, no ⌫)');
+  ok(mode() === 'grouped' && groups() === 7 && labels() === 7 && $('cat-badge').style.visibility === '' && !d.querySelector('#kb-area .gkb-off') && backs().length === 1, 'checked: seven groups by place, labeled, the card labeled; only the game\'s keys (no dimmed vowels), and ⌫ in a group of its own');
+  inject('జ్ఞ'); btn(cur().parts[0].ipa).click(); backs()[0].click();
+  ok(vals() === '–|–' && backOn() === 'false', 'grouped, ⌫ takes a pick back too');
   clickBox('group-kb');
   ok(mode() === 'layout' && labels() === 0 && kb().length === 34 && $('cat-badge').style.visibility === 'hidden', 'unchecked: the layout again, all 34 keys, card label hidden');
   front(x => true); ok($('cat-badge').style.visibility === 'hidden', 'and it stays hidden on the next card');

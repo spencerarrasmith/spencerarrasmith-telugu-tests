@@ -7,7 +7,7 @@ const n = kind => d.querySelectorAll(`#kb-area button.kb-btn[data-kind="${kind}"
 const faces = (page, i) => [...d.querySelectorAll(`#kb-area .gkb-${page} > .kb-row`)[i].children].map(b => (b.classList.contains('gkb-off') ? '·' : '') + b.textContent).join(' ');
 const inject = (cIpa, vSign) => { w.eval(`(()=>{const c=CONSONANTS.find(x=>x.ipa==='${cIpa}'),v=VOWELS.find(x=>x.sign==='${vSign}');GameCore.current.put({c,v,glyph:c.ch+v.sign,cat:c.cat,uncommon:c.uncommon||v.uncommon});})()`); };
 (async () => {
-  ok(!$('group-kb').checked && $('cat-badge').style.visibility === 'hidden' && d.querySelectorAll('#kb-area .kb-label').length === 0, 'not grouped to begin with: the Telugu keyboard\'s layout, no label on the card');
+  ok(!$('group-kb').checked && $('cat-badge').style.visibility === 'hidden' && d.querySelectorAll('#kb-area .kb-group:not(.kb-group-back) .kb-label').length === 0, 'not grouped to begin with: the Telugu keyboard\'s layout, no label on the card');
   // one keyboard, laid out as the Telugu keyboard: each vowel sign's key where its vowel sits, each consonant where it sits
   ok(faces('letters', 0) === 'ɐ aː i iː u uː ru ruː e eː' && faces('letters', 1) === 'ai o oː au ɐm ɐʰ k kʰ ɡ ɡʱ' && faces('letters', 4) === 'j ɾ l ʋ ɭ ʃ ʂ s ɦ ⌫' && faces('digits', 2).startsWith('ɲ ·◌ఁ ∅ kʂ'),
     'not grouped: one keyboard, each sign where its vowel sits on the Telugu keyboard (no sign, ɐ, on అ; ం ః on themselves), each consonant on its letter; ∅ and క్ష, which have no place, on the second page');
@@ -23,7 +23,7 @@ const inject = (cIpa, vSign) => { w.eval(`(()=>{const c=CONSONANTS.find(x=>x.ipa
   ok(vkeys().slice(0, 10).map(b => b.textContent).join(' ') === 'ɐ aː i iː u uː e eː o oː', 'the vowel keys pair each long vowel with its short one: ɐ aː i iː u uː e eː o oː');
   ok(blocks()[0] === 'Short · long: ɐ aː i iː u uː e eː o oː' && blocks().map(b => b.split(':')[0]).join(' | ') === 'Short · long | Diphthong | Vocalic | Nasal · aspirate | Pure consonant' && blocks()[1] === 'Diphthong: ai au' && blocks()[2] === 'Vocalic: ru ruː',
     'grouped, they are one block, "Short · long", ahead of the others: ' + blocks().map(b => b.split(':')[0]).join(' | '));
-  ok([...d.querySelectorAll('#kb-area .kb-label')].map(l => l.textContent).join() === 'Short · long,Diphthong,Vocalic,Nasal · aspirate,Pure consonant,Velar,Palatal,Retroflex,Dental,Labial,Approx.,Fricative,Conjunct', 'grouped: the vowel blocks, then the consonants by place, in one keyboard');
+  ok([...d.querySelectorAll('#kb-area .kb-group:not(.kb-group-back) .kb-label')].map(l => l.textContent).join() === 'Short · long,Diphthong,Vocalic,Nasal · aspirate,Pure consonant,Velar,Palatal,Retroflex,Dental,Labial,Approx.,Fricative,Conjunct', 'grouped: the vowel blocks, then the consonants by place, in one keyboard');
   ok(w.TeluguData.signs.slice(0, 10).map(s => s.grp).join() === 'Short,Short,Short,Short,Short,Long,Long,Long,Long,Long', 'the shared data still lists the five short signs, then the five long (the other pages group them that way)');
   // the card's label names the consonant's category and the vowel's
   const badge = () => $('cat-badge').textContent, kinds = [];

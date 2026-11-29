@@ -5,8 +5,8 @@ const h = require('./harness')('alphabet/02_diacritics.html');
 const { w, d, tick, ok, front, $ } = h;
 const G = h.game;                                          // the round: G().deck, .current, .total, .completed
 const kb     = k => [...d.querySelectorAll(`#kb-area button.kb-btn[data-kind="${k}"]`)];
-const groups = () => d.querySelectorAll('#kb-area .kb-group').length;
-const labels = () => d.querySelectorAll('#kb-area .kb-label').length;
+const groups = () => d.querySelectorAll('#kb-area .kb-group:not(.kb-group-back)').length;
+const labels = () => d.querySelectorAll('#kb-area .kb-group:not(.kb-group-back) .kb-label').length;
 const mode   = () => d.querySelector('#kb-area .gkb').dataset.mode;
 const backs  = () => [...d.querySelectorAll('#kb-area .gkb-back')];
 const backOn = () => backs().map(b => !b.disabled).join();
@@ -26,7 +26,10 @@ const inject = (cIpa, vSign) => { w.eval(`(()=>{const c=CONSONANTS.find(x=>x.ipa
   ok(kb('c').length === 35 && kb('v').length === 17 && d.querySelectorAll('#kb-area .gkb-letters button.kb-btn[data-ipa]').length === 35 + 17 - 3, 'all 35 consonants and 17 signs are keys, all but three (ఞ, క్ష, ∅) on the first page');
   clickBox('group-kb');
   ok(mode() === 'grouped' && groups() === 13 && labels() === 13 && $('cat-badge').style.visibility === '', 'checked: thirteen labeled groups (five of signs, eight of consonants); the card label shown');
-  ok(!d.querySelector('#kb-area .gkb-off, #kb-area .gkb-page') && backs().length === 0, 'grouped, only the game\'s keys: nothing dimmed, no pages, no ⌫');
+  ok(!d.querySelector('#kb-area .gkb-off, #kb-area .gkb-page') && backs().length === 1 && d.querySelector('#kb-area .gkb > .kb-group:last-child').classList.contains('kb-group-back'), 'grouped, only the game\'s keys (nothing dimmed, no pages), and ⌫, last, in a group of its own');
+  inject('k', '\u0C3E'); btn('c', 'k').click();
+  ok(backOn() === 'true', 'grouped, ⌫ is on after a pick'); backs()[0].click();
+  ok(!$('slot-c').classList.contains('filled') && backOn() === 'false', 'and takes it back');
   clickBox('group-kb');
   ok(mode() === 'layout' && labels() === 0 && kb('c').length === 35 && kb('v').length === 17 && $('cat-badge').style.visibility === 'hidden', 'unchecked: the layout again, every key still there (35 + 17), the card label hidden');
   front(x => true); ok($('cat-badge').style.visibility === 'hidden', 'and it stays hidden on the next card');
