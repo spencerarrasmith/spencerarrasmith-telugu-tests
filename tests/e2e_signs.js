@@ -10,10 +10,17 @@ const $ = id => d.getElementById(id);
 const TD = w.TeluguData, SD = w.SignsConjunctsData;
 const rows = () => [...d.querySelectorAll('#chart tbody tr')];
 const cell = t => [...d.querySelectorAll('#chart td.c')].find(c => c.firstChild.textContent === t);
-const card = ch => d.querySelector(`.cj[data-ch="${ch}"]`);
+const card = ch => d.querySelector(`.cj[data-ch="${ch}"]`), cards = () => [...d.querySelectorAll('.cj')];      // drawn again whenever the first letter changes
 const vis = els => els.filter(e => !e.hidden);
 
-ok(d.title === 'Signs & Conjuncts' && /\.\.\/game\.css/.test(raw) && !!d.querySelector('header.g-header .g-title'), 'titled, uses the shared stylesheet and header');
+ok(d.title === 'Signs & Conjuncts' && /\.\.\/game\.css/.test(raw) && !d.querySelector('header, .g-header, #count'), 'titled, uses the shared stylesheet; no header bar of its own (the app\'s bar above it names the page), so no count');
+/* ── the page: the rare-letters box, then the two charts, each with a line saying what it shows ── */
+{ const wrap = d.querySelector('.wrap'), parts = [...d.querySelectorAll('section.part')];
+  ok(wrap.firstElementChild.matches('.tools') && wrap.querySelectorAll(':scope > p').length === 0 && !d.querySelector('.hint, .jump, nav'), 'no paragraph above the charts, and no jump buttons: the page opens with the rare-letters box');
+  ok(parts.map(s => s.id + ':' + s.querySelector('h2').textContent).join() === 'sec-signs:Vowel Diacritics,sec-conjuncts:Conjunct Forms', 'two sections: Vowel Diacritics, then Conjunct Forms');
+  ok(parts.every(s => s.querySelector('h2 + p.lead')) && /each vowel diacritic/.test(parts[0].querySelector('.lead').textContent) && /Gold numbers/.test(parts[0].querySelector('.lead').textContent) && /Noto Sans Telugu, the app's default font/.test(parts[0].querySelector('.lead').textContent),
+    'each heading is followed by a line saying what its chart shows (the first: the diacritics, the gold numbers, and the font the notes describe)');
+  ok(/\.lead \{[^}]*\}/.test(raw) && !/\.lead \{[^}]*max-width/.test(raw), 'those lines (.lead) run the full width of the chart under them'); }
 /* ── the chart ── */
 const cons = TD.letters.filter(l => l.cat !== 'Vowel');
 ok(rows().length === cons.length && rows().length === 38, 'one row per consonant plus క్ష: ' + rows().length);
@@ -44,22 +51,62 @@ ok(sn.every(n => n.querySelector('p').textContent.length > 30), 'every note has 
 const all = [...d.querySelectorAll('.cj')];
 const consOnly = TD.letters.filter(l => l.cat !== 'Vowel' && l.cat !== 'Conjunct');
 ok(all.length === consOnly.length && all.length === 37, 'one card per consonant: ' + all.length);
-const formed = all.filter(c => !SD.NONE.includes(c.dataset.ch));
-ok(formed.length === 35 && formed.every(c => c.querySelector('.ex').firstChild.textContent === SD.HOST + '్' + c.dataset.ch), 'every example is ' + SD.HOST + ' + virama + the letter');
-ok(SD.NONE === 'ౘౙ' && ['ౘ', 'ౙ'].every(ch => card(ch).querySelector('.ex').textContent === '—' && card(ch).querySelector('.meta .tag:nth-child(2)').textContent === 'no conjunct form'), 'ౘ ౙ have no conjunct form, and their cards say so');
-ok(formed.every(c => c.querySelector('.meta .tag:nth-child(2)').textContent === (SD.BELOW.includes(c.dataset.ch) ? 'below' : 'beside')), 'below/beside tags follow the data');
-ok(SD.BELOW.length + SD.BESIDE.length + SD.NONE.length === 37 && [...SD.BELOW].every(c => !SD.BESIDE.includes(c) && !SD.NONE.includes(c)), 'below, beside, and none partition the 37 consonants');
-ok(card('ష').querySelector('.ex').textContent.includes('త్ష') && card('ష').querySelector('sup').textContent === '2', 'ష card also shows its usual below-form, note 2');
+const formed = all.filter(c => !SD.NONE.includes(c.dataset.ch)), tags = c => [...c.querySelectorAll('.meta .tag')].map(t => t.textContent).join(',');
+ok(SD.HOST === 'క' && formed.length === 35 && formed.every(c => c.querySelector('.ex').firstChild.textContent === SD.HOST + '్' + c.dataset.ch), 'the page opens on ' + SD.HOST + ': every example is ' + SD.HOST + ' + virama + the letter');
+ok(SD.NONE === 'ౘౙ' && ['ౘ', 'ౙ'].every(ch => card(ch).querySelector('.ex').textContent === '—' && tags(card(ch)).endsWith(',rare,unused') && card(ch).classList.contains('unused')), 'ౘ ౙ have no conjunct form: a dash, tagged rare and unused (no tag of their own)');
+ok(all.every(c => !/^(below|beside|no conjunct form)$/m.test(tags(c).replace(/,/g, '\n'))) && SD.BELOW === undefined && SD.BESIDE === undefined && !/'(below|beside)'/.test(raw), 'no below/beside tags (the shapes show it), and no below/beside lists left in the data');
+ok(card('ష').querySelector('.ex').textContent === 'క్ష2' && card('ష').querySelector('sup').textContent === '2' && card('ష').querySelector('.tag.alt').textContent === 'usualత్ష' && card('ష').querySelector('.tag.alt .te').textContent === 'త్ష',
+  'ష after క is the fused letter క్ష (note 2); its usual below-form, త్ష, is in the tag row ("usual త్ష"), so the card keeps its height');
+ok(/\.cjgrid \{[^}]*grid-template-columns: repeat\(auto-fill, minmax\(min\(100%, 175px\), 1fr\)\);/.test(raw), 'the cards are 175px at the least (six to a row on a desktop, two on a phone)');
 ok(card('ర').querySelector('sup').textContent === '3' && card('త').querySelector('sup').textContent === '4', 'ర → 3, త → 4');
 ok(['జ', 'ట', 'డ', 'ద', 'ల'].every(ch => !card(ch).querySelector('sup')), 'జ ట డ ద ల carry no note (their below-forms only sit lower after some letters)');
 ok([...d.querySelectorAll('.cj sup')].map(s => s.textContent).sort().join('') === '234' && ![...d.querySelectorAll('sup')].some(s => /\b[05-9]\b/.test(s.textContent)), 'only ష ర త are numbered; no stray 0 or 5 anywhere on the page');
 ok(!card('క').querySelector('sup'), 'క has no note');
+/* ── the first letter: a button per consonant that can lead a cluster; every card follows the one chosen ── */
+const hk = ch => d.querySelector(`#hosts .hk[data-ch="${ch}"]`), pressed = () => [...d.querySelectorAll('#hosts .hk[aria-pressed="true"]')].map(b => b.dataset.ch).join();
+const exOf = ch => card(ch).querySelector('.ex').firstChild.textContent, sups = () => [...d.querySelectorAll('.cj sup')].map(s => s.closest('.cj').dataset.ch + s.textContent).join(' ');
+{ const btns = [...d.querySelectorAll('#hosts .hk')], heads = consOnly.filter(l => !SD.NONE.includes(l.ch));
+  ok($('hosts').getAttribute('role') === 'group' && $('hosts').getAttribute('aria-label') === 'First letter' && btns.map(b => b.dataset.ch).join('') === heads.map(l => l.ch).join('') && btns.every(b => b.type === 'button' && b.textContent === b.dataset.ch && b.title.length > 1),
+    'a button for each of the ' + btns.length + ' consonants with a conjunct form, in alphabet order, each with its sound as a tooltip');
+  ok([...d.querySelectorAll('#hosts .grp')].map(g => g.children.length).join() === [...new Set(heads.map(l => l.cat))].map(c => heads.filter(l => l.cat === c).length).join(), 'grouped by where they are said: ' + [...d.querySelectorAll('#hosts .grp')].map(g => g.children.length).join('+'));
+  ok(pressed() === 'క' && $('host').textContent === 'క' && hk('ఙ').classList.contains('rare') && hk('ఱ').classList.contains('rare') && hk('ఙ').dataset.rare === '1', 'క is chosen to begin with, and named in the line above; the rare ones (ఙ ఱ) sit back');
+  hk('మ').click();
+  ok(pressed() === 'మ' && $('host').textContent === 'మ' && formed.every(c => exOf(c.dataset.ch) === 'మ్' + c.dataset.ch), 'choosing మ redraws every card after మ (మ్క … మ్హ), and the line above names it');
+  ok(sups() === 'త4 ర3' && !card('ష').querySelector('.tag.alt') && exOf('ష') === 'మ్ష', 'after మ: ర is noted (3), త too (wide after మ, 4); ష is not fused, and has no "usual" tag');
+  hk('ద').click();
+  ok(sups() === 'ర3' && exOf('త') === 'ద్త', 'after ద: only ర is noted (్త is ordinary after ద)');
+  hk('ష').click(); ok(sups() === 'త4 ర3' && exOf('ష') === 'ష్ష', 'after ష: ్త sits low (note 4)');
+  hk('ఱ').click(); $('show-rare').checked = false; $('show-rare').dispatchEvent(new w.Event('change'));
+  ok(pressed() === 'క' && exOf('గ') === 'క్గ' && hk('ఱ').hidden && hk('ఙ').hidden && !hk('క').hidden, 'hiding rare letters while ఱ is chosen goes back to క, and hides the rare buttons');
+  $('show-rare').checked = true; $('show-rare').dispatchEvent(new w.Event('change'));
+  ok(!hk('ఱ').hidden && pressed() === 'క' && sups() === 'ష2 ర3 త4'.split(' ').sort((a, b) => formed.findIndex(c => c.dataset.ch === a[0]) - formed.findIndex(c => c.dataset.ch === b[0])).join(' '), 'and showing them again leaves క chosen, with its notes'); }
+/* ── unused pairs: dimmed and tagged, from the word lists (SD.USED) ── */
+{ const unusedNow = () => cards().filter(c => c.classList.contains('unused')).map(c => c.dataset.ch).join('');
+  const cons37 = consOnly.map(l => l.ch);
+  ok(Object.keys(SD.USED).join('') === cons37.join('') && Object.values(SD.USED).every(s => [...s].every(c => cons37.includes(c))) && Object.values(SD.USED).reduce((a, s) => a + s.length, 0) === 346,
+    'USED has a line for every consonant, naming only consonants: 346 of the 1369 pairs are used');
+  ok(['కక', 'కష', 'కత', 'కయ', 'కర', 'గగ', 'చచ', 'జజ', 'జఞ', 'టట', 'డడ', 'ణణ', 'తత', 'దద', 'నన', 'పప', 'బబ', 'మమ', 'యయ', 'లల', 'ళళ', 'వవ', 'సస', 'షట', 'సత', 'హమ', 'ళత', 'దయ', 'రమ'].every(p => SD.USED[p[0]].includes(p[1])),
+    'the everyday pairs are all there: doubled letters, క్ష క్త క్య క్ర, ష్ట స్త హ్మ ద్య ర్మ, and spoken ళ్త (వెళ్తాడు)');
+  { const data = fs.readFileSync(path.join(dir, 'reference', 'signs-conjuncts-data.js'), 'utf8'), block = (data.split('/* USED:BEGIN (tools/build-conjunct-usage.py writes these lines) */')[1] || '').split('/* USED:END */')[0];
+    ok(block.trim().split('\n').length === 37 && block.trim().split('\n').every(l => /^'.': '[^']*',$/.test(l.trim())), 'its lines sit between the markers tools/build-conjunct-usage.py rewrites them by, one line a consonant'); }
+  ok(SD.USED['ౘ'] === '' && SD.USED['ౙ'] === '' && SD.USED['ఝ'] === '' && !SD.USED['మ'].includes('క') && !SD.USED['న'].includes('ఞ'), 'and pairs Telugu spells otherwise are not (మ్క is written ంక)');
+  ok(unusedNow() === 'ఘఙఛజఝఞౘౙఠఢణళఱదధఫభశ' && cards().filter(c => c.classList.contains('unused')).every(c => tags(c).endsWith('unused')), 'after క: the pairs no word uses are dimmed (.unused) and tagged "unused": ' + unusedNow());
+  hk('మ').click();
+  ok(cards().every(c => c.classList.contains('unused') === (SD.NONE.includes(c.dataset.ch) || !SD.USED['మ'].includes(c.dataset.ch))), 'every card follows USED for the letter chosen (and ౘ ౙ are always unused)');
+  ok(/\.cj\.rare, \.cj\.unused \{ background: rgba\(255, 255, 255, \.025\); box-shadow: none; \}/.test(raw), 'an unused card is dimmed as a rare one is (flat, faint)');
+  ok(/none found in two large word lists/.test($('sec-conjuncts').querySelector('.lead').textContent) && /ౘ and ౙ have no second-letter form/.test($('sec-conjuncts').querySelector('.lead').textContent), 'the line above the cards says what "unused" means, and what the dash is');
+  hk('క').click(); }
 /* ── rare and extra ── */
 $('show-rare').checked = false; $('show-rare').dispatchEvent(new w.Event('change'));
-ok(vis(rows()).length === 34 && /^34 letters$/.test($('count').textContent), 'unchecked: ఙ ఱ ౘ ౙ rows hidden, count ' + $('count').textContent);
-ok(vis(all).length === 33 && card('ఱ').hidden && card('ౘ').hidden && !card('ఞ').hidden && !card('క').hidden, 'unchecked: 4 cards hidden (ఞ is no longer rare)');
+ok(vis(rows()).length === 34, 'unchecked: ఙ ఱ ౘ ౙ rows hidden');
+ok(vis(cards()).length === 33 && card('ఱ').hidden && card('ౘ').hidden && !card('ఞ').hidden && !card('క').hidden, 'unchecked: 4 cards hidden (ఞ is no longer rare)');
 ok(['ౢ', 'ౣ'].every(s => [...d.querySelectorAll('#chart th.s')].find(h => h.textContent.startsWith(s)).hidden), 'unchecked: ౢ ౣ columns hidden');
 $('show-rare').checked = true; $('show-rare').dispatchEvent(new w.Event('change'));
-ok(vis(rows()).length === 38 && vis(all).length === 37 && $('count').textContent === '38 letters', 'checking restores everything');
-ok(['sec-signs', 'sec-conjuncts'].every(id => !!$(id)) && [...d.querySelectorAll('.jump a')].every(a => $(a.getAttribute('href').slice(1))), 'jump links point to real sections');
+ok(vis(rows()).length === 38 && vis(cards()).length === 37, 'checking restores everything');
+/* ── note 3, on ్ర: how this font draws it, how many others do, and three examples in one of them (Suranna) ── */
+{ const ra = cn[2], other = [...ra.querySelectorAll('.chip.other')];
+  ok(/hockey stick/.test(ra.querySelector('p').textContent) && /starts to the left of the first letter/.test(ra.querySelector('p').textContent) && /in Suranna\.$/.test(ra.querySelector('p').textContent), 'note 3 says many fonts draw ్ర as a hockey stick that starts left of the letter, and that the last examples are drawn so, in Suranna');
+  ok(SD.OTHER_FONT === 'Suranna' && other.map(c => c.textContent).join(' ') === 'క్ర ప్ర మ్ర' && other.every(c => /Suranna/.test(c.style.fontFamily)) && [...ra.querySelectorAll('.chips .lbl')].at(-1).textContent === 'Suranna' && ra.querySelector('.chips').lastElementChild === other.at(-1),
+    'after its usual examples: a "Suranna" label, then క్ర ప్ర మ్ర drawn in Suranna');
+  ok(cn.filter(n => n.querySelector('.chip.other')).length === 1, 'no other note has examples in another font'); }
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);

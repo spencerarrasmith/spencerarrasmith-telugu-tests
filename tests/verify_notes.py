@@ -11,20 +11,15 @@ order = f.getGlyphOrder(); font = hb.Font(hb.Face(data))
 def shape(t):
     b=hb.Buffer(); b.add_str(t); b.guess_segment_properties(); hb.shape(font,b,{}); return [order[i.codepoint] for i in b.glyph_infos]
 src=open(os.path.join(SITE,'reference','signs-conjuncts-data.js'),encoding='utf-8').read()
-def const(name): return re.search(r"const "+name+r"\s*=\s*'([^']*)'", src).group(1)
-BELOW, BESIDE = const('BELOW'), const('BESIDE')
+# the lists the page numbers the ్త note by (TA_WIDTH) and the fused pair (FUSED), as signs-conjuncts-data.js has them
+TA = dict(re.findall(r"(narrow|wide|low): '([^']*)'", re.search(r"const TA_WIDTH = \{([^}]*)\}", src).group(1)))
+FUSED = re.search(r"const FUSED = \{ '(.)': \{ '(.)': '([^']*)' \} \};", src).groups()
 cons=[chr(c) for c in list(range(0x0C15,0x0C3A)) if c not in (0x0C29,0x0C34)]+['ఱ']
 fails=0
 def ok(c,m):
     global fails; print(('PASS ' if c else 'FAIL ')+m); fails+= (not c)
-# families
-fam={}
-for c in cons:
-    g=shape('క్'+c)
-    if len(g)==1: continue
-    fam[c]='post' if 'postscript' in g[1] else 'sub'
-ok(all((c in BELOW)==(fam[c]=='sub') for c in fam if c!='ష') and all(c in BELOW for c in 'ష'), 'below/beside lists match the font (post = beside, sub = below)')
-ok(shape('క\u0C4Dష')==['kassatelu'] and shape('త\u0C4Dష')[1].startswith('ssa'), 'క్ష is one fused glyph; ష elsewhere is a normal below-form')
+ok(FUSED == ('క', 'ష', 'త్ష') and shape('క\u0C4Dష')==['kassatelu'] and shape('త\u0C4Dష')[1].startswith('ssa'), 'క్ష is one fused glyph (FUSED); ష elsewhere, as in the usual త్ష, is a normal below-form')
+ok(all(len(shape(a+'\u0C4D'+b)) == 1 for a in 'క' for b in 'ష') and sum(len(shape(a+'\u0C4D'+b)) == 1 for a in cons for b in cons) == 1, 'and it is the only pair the font fuses into one glyph')
 # ta widths
 def kind(base):
     n=shape(base+'్'+'త')[1]; return 'narrow' if 'narrow' in n else 'wide' if 'wide' in n else 'low' if 'low' in n else 'plain'
@@ -32,6 +27,7 @@ by=collections.defaultdict(str)
 for c in cons: by[kind(c)]+=c
 note=lambda s,key: re.search(key,s)
 ok(set(by['narrow'])==set('కగఠరశ') and set(by['wide'])==set('ఘఝఞణమయఱహ') and set(by['low'])==set('ష'), 'త widths: narrow=%s wide=%s low=%s'%(by['narrow'],by['wide'],by['low']))
+ok(all(set(TA[k])==set(by[k]) for k in ('narrow','wide','low')), 'TA_WIDTH in signs-conjuncts-data.js (the letters after which the page numbers ్త) is what the font draws')
 ok(kind('ద')=='plain' and kind('త')=='plain', 'the "usual" example ద్త is the plain form')
 # ra: a custom glyph per base
 ras=[shape(c+'్'+'ర')[1] for c in 'కగపమ']; ok(len(set(ras))==4, 'ర-below is a different glyph for each first letter: '+', '.join(ras))

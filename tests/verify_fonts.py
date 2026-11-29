@@ -28,7 +28,7 @@ telugu = {c for c in text if '\u0C00' <= c <= '\u0C7F'} | {'\u200C', '\u200D', '
 sounds = {c for c in text if '\u00A0' <= c <= '\u03FF' or '\u1E00' <= c <= '\u1EFF'}
 ascii_ = {chr(c) for c in range(0x20, 0x7F)}
 
-WANT = {'inter': (400, 700), 'noto-sans': (400, 500), 'noto-sans-telugu': (400, 700), 'noto-serif-telugu': (400, 600), 'tiro-telugu': (400, 400)}
+WANT = {'inter': (400, 700), 'noto-sans': (400, 500), 'noto-sans-telugu': (400, 700), 'noto-serif-telugu': (400, 600), 'tiro-telugu': (400, 400), 'suranna': (400, 400)}
 fonts = {name: font(name) for name in WANT}
 if all(fonts.values()):
     for name, f in fonts.items():
@@ -37,7 +37,14 @@ if all(fonts.values()):
     ok(len(telugu) > 70 and len(sounds) > 40, 'the app shows %d Telugu characters and %d sound characters' % (len(telugu), len(sounds)))
     for name in ('noto-sans-telugu', 'noto-serif-telugu', 'tiro-telugu'):
         ok(telugu <= have[name], name + ' has every Telugu character the app contains' + ('' if telugu <= have[name] else ' — missing ' + show(telugu - have[name])))
+    # Suranna, the fourth choice of Telugu font, lacks five: three old or rare marks (ఀ ఄ ౚ), the joiner ZWNJ, and the dotted circle.
+    # The browser draws those from the next font in the list, Noto Sans Telugu, which has them all (checked above).
+    EXCUSED = {'\u0C00', '\u0C04', '\u0C5A', '\u200C', '\u25CC'}
+    ok(telugu - have['suranna'] <= EXCUSED, 'suranna has every Telugu character the app contains but ఀ ఄ ౚ, ZWNJ and ◌, which come from Noto Sans Telugu' + ('' if telugu - have['suranna'] <= EXCUSED else ' — also missing ' + show(telugu - have['suranna'] - EXCUSED)))
     ok(sounds <= have['noto-sans'], 'noto-sans (the font sounds are shown in) has every sound character the app contains' + ('' if sounds <= have['noto-sans'] else ' — missing ' + show(sounds - have['noto-sans'])))
     for name in WANT:
+        if name == 'suranna': continue
         ok(ascii_ <= have[name], name + ' has the plain Latin letters, digits, and punctuation, so mixed text stays in one font')
+    # Suranna is only ever used for Telugu (base.css: unicode-range, and Noto Sans Telugu after it), so it holds Telugu only
+    ok(not (ascii_ - {' '}) & have['suranna'] and len(have['suranna']) < 200, 'suranna holds Telugu only (Latin in the same text comes from Noto Sans Telugu): %d characters' % len(have['suranna']))
 print('FAILED' if fails else 'ALL PASSED'); raise SystemExit(1 if fails else 0)

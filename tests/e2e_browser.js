@@ -38,7 +38,14 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
   const frameOf = async id => { await pg.evaluate(i => { location.hash = '#/' + i; }, id); await pg.waitForTimeout(250); const src = tiles.find(t => t.id === id).src; return pg.frames().find(f => f.url().endsWith('/' + src)); };
   await pg.evaluate(() => { location.hash = ''; }); await pg.waitForTimeout(150);
   const top = pg.mainFrame();
-  ok(await css(top, 'body', 'background-color') === 'rgb(11, 12, 24)' && await css(top, 'a.tile', 'border-radius') === '16px' && await css(top, '.tiles', 'display') === 'grid', 'home page is styled by home.css on top of base.css');
+  ok(await css(top, 'body', 'background-color') === 'rgb(11, 12, 24)' && await css(top, 'a.tile', 'border-radius') === '2px' && await css(top, '.tiles', 'display') === 'grid', 'home page is styled by home.css on top of base.css');
+  // The Material look: a tile is a card with square-ish corners and a small shadow, and no outline; under the pointer it
+  // lifts a step (a lighter surface, a larger shadow) without moving, and the change keeps up with the pointer
+  { const tile = 'a.tile[href="#/rosetta"]', look = () => top.evaluate(s => { const g = getComputedStyle(document.querySelector(s)); return { bg: g.backgroundColor, sh: g.boxShadow, bw: g.borderTopWidth, t: g.transform, dur: g.transitionDuration }; }, tile);
+    await pg.mouse.move(5, 5); const rest = await look();
+    await pg.hover(tile); await pg.waitForTimeout(150); const over = await look(); await pg.mouse.move(5, 5);
+    ok(rest.bw === '0px' && /rgba\(0, 0, 0/.test(rest.sh) && rest.dur.split(', ').every(d => d === '0.06s'), 'Home: a tile has no outline, a small shadow, and changes in 60ms (' + rest.dur + ')');
+    ok(over.bg !== rest.bg && over.sh !== rest.sh && over.t === 'none' && over.bw === '0px', 'Home: under the pointer a tile turns a lighter surface with a larger shadow, and stays where it is'); }
   // The title: six cards that turn from "Telugu Telusu" to తెలుగు తెలుసు. Each is as wide as the face it shows.
   const titleNow = () => top.evaluate(() => { const t = document.getElementById('flip-title'), px = e => parseFloat(getComputedStyle(e).width);
     return { te: t.classList.contains('is-te'), cards: [...t.querySelectorAll('.flip')].map(c => ({ w: px(c), la: px(c.querySelector('.la')), te: px(c.querySelector('.te')), m: getComputedStyle(c.querySelector('.flip-in')).transform, vars: !!c.style.getPropertyValue('--la') && !!c.style.getPropertyValue('--te') })),
@@ -92,11 +99,11 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
   let line = await lineOf();
   ok(line.btn.left <= line.head.left && line.btn.right >= line.head.right && line.btn.top <= line.head.top && line.btn.bottom >= line.head.bottom - 1 && line.btn.height >= 30 && line.cursor === 'pointer' && line.hit,
     'Home: a section\'s button covers its whole heading line, from the name across to the arrow (' + Math.round(line.btn.width) + ' × ' + Math.round(line.btn.height) + 'px)');
-  ok(Math.abs(line.name.left - line.tilesLeft) < 1 && Math.abs(line.arrow.right - line.tilesRight) < 1 && line.mid.x - line.name.right > 300 && line.font === '11px uppercase rgb(201, 152, 26)',
+  ok(Math.abs(line.name.left - line.tilesLeft) < 1 && Math.abs(line.arrow.right - line.tilesRight) < 1 && line.mid.x - line.name.right > 300 && line.font === '12px uppercase rgb(201, 152, 26)',
     'Home: the name sits at the left edge of the tiles and the arrow at their right edge; the name keeps the heading\'s type (small gold capitals)');
   await pg.mouse.click(line.mid.x, line.mid.y); await pg.mouse.move(5, 5); await pg.waitForTimeout(250);
   const shut0 = await fold();
-  ok(open0.h > 200 && open0.tiles === 'grid' && open0.turned === 'none' && shut0.h < 40 && shut0.tiles === 'none' && shut0.line === '1px', 'a click in the middle of the line folds the section down to its heading (' + open0.h + 'px → ' + shut0.h + 'px)');
+  ok(open0.h > 200 && open0.tiles === 'grid' && open0.turned === 'none' && shut0.h < 40 && shut0.tiles === 'none' && shut0.line === '0px', 'a click in the middle of the line folds the section down to its heading (' + open0.h + 'px → ' + shut0.h + 'px)');
   ok(shut0.turned === 'matrix(0, 1, -1, 0, 0, 0)', 'the arrow of a folded section points left (‹): a quarter turn clockwise from pointing down');
   line = await lineOf(); await pg.mouse.click(line.name.left + 4, line.mid.y); await pg.waitForTimeout(250);
   ok((await fold()).h === open0.h && (await fold()).turned === 'none', 'a click on the name opens it again, the arrow pointing down');
@@ -104,12 +111,13 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
   ok((await fold()).tiles === 'none', 'and the arrow itself still folds it');
   await pg.click('.section:nth-of-type(3) .section-toggle svg'); await pg.mouse.move(5, 5); await pg.waitForTimeout(250);
   let fr0 = await frameOf('vocab-greetings');
-  ok(await css(fr0, '.unit-icon', 'width') === '52px' && await css(fr0, '.facts', 'border-radius') === '16px' && await css(fr0, 'body', 'background-color') === 'rgb(11, 12, 24)', 'a placeholder is styled by shell.css');
+  ok(await css(fr0, '.unit-icon', 'width') === '52px' && await css(fr0, '.facts', 'border-radius') === '2px' && await css(fr0, 'body', 'background-color') === 'rgb(11, 12, 24)', 'a placeholder is styled by shell.css');
   ok(await fr0.evaluate(() => document.querySelector('h1').textContent + '|' + document.querySelectorAll('.fact').length) === 'Greetings|3', 'a placeholder draws its title and three lines from units.js');
   let soonOk = 0; for (const t of tiles.filter(t => t.soon)) { const f = await frameOf(t.id); if (f && await f.evaluate(want => document.querySelector('h1') && document.querySelector('h1').textContent === want && !!document.querySelector('.pill.soon'), t.title)) soonOk++; else console.log('   placeholder not drawn:', t.id); }
   ok(soonOk === 31, 'all 31 placeholders draw in the browser: ' + soonOk + '/31');
-  for (const id of ['rosetta', 'signs-conjuncts', 'sound-charts']) { const f = await frameOf(id);
-    ok(await css(f, '.g-header', 'position') === 'sticky' && await css(f, 'html', 'overflow-y') === 'auto' && await css(f, 'body', 'overflow-y') === 'visible' && await css(f, '.jump a', 'border-radius') === '999px' && await css(f, '.wrap', 'display') === 'grid', id + ' is styled by reference.css on top of game.css'); }
+  for (const id of ['rosetta', 'signs-conjuncts', 'sound-charts', 'bookish']) { const f = await frameOf(id);
+    ok(await css(f, 'html', 'overflow-y') === 'auto' && await css(f, 'body', 'overflow-y') === 'visible' && await css(f, '.wrap', 'display') === 'grid' && (id === 'signs-conjuncts' || id === 'bookish' || await css(f, '.jump a', 'border-radius') === '2px')
+       && await f.evaluate(() => !document.querySelector('.g-header') && document.body.firstElementChild.classList.contains('wrap') && Math.round(document.querySelector('.wrap').getBoundingClientRect().top) === 0), id + ' is styled by reference.css on top of game.css, and opens on its content (no header bar of its own)'); }
   ok(await css(await frameOf('signs-conjuncts'), '.wrap', 'row-gap') === '16px' && await css(await frameOf('rosetta'), '.wrap', 'row-gap') === '14px', 'a reference page\'s own <style> still wins over reference.css');
   // The Telugu keyboard (Training): laid out at the foot of its page, ten keys a row; hold a key, slide to a choice, let go
   { const fk = await frameOf('keyboard');
@@ -142,7 +150,7 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
       'letting go on క్శ types it and closes the popup'); }
   fr0 = await frameOf('links');
   ok(await fr0.evaluate(() => { const g = s => getComputedStyle(document.querySelector(s)); const t = [...document.querySelectorAll('a.tile.link')].map(e => e.getBoundingClientRect());
-    return t.length === 9 && g('.tiles').display === 'grid' && g('.tile.link').borderRadius === '16px' && g('.tile-thumb').height === '96px' && g('.tile-page').overflowY === 'auto' && t[0].top === t[1].top && t[1].left > t[0].right; }),
+    return t.length === 9 && g('.tiles').display === 'grid' && g('.tile.link').borderRadius === '2px' && g('.tile-thumb').height === '96px' && g('.tile-page').overflowY === 'auto' && t[0].top === t[1].top && t[1].left > t[0].right; }),
     'External Links is laid out by home.css: a grid of tiles, each with a thumbnail band, in a page that scrolls');
   await fr0.waitForFunction(() => !document.querySelector('.tile-thumb img'), null, { timeout: 5000 }).catch(() => {});
   ok(await fr0.evaluate(() => [...document.querySelectorAll('.tile-thumb')].map(b => b.querySelector('img') ? '?' : b.textContent.trim()).join('')) === 'WWWOTLGAU', 'with the other sites out of reach, every link tile falls back to its site initial');
@@ -233,9 +241,9 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
   await pg.waitForTimeout(500);
   ok(await fr0.evaluate(([ACCENT, TEXT, ERROR, SUCCESS]) => { const c = s => getComputedStyle(document.querySelector(s)), key = ipa => getComputedStyle([...document.querySelectorAll('.kb-btn')].find(b => b.dataset.ipa === ipa));
     const syl = [...document.querySelectorAll('#tel-char .syl')].map(e => getComputedStyle(e).color), boxes = [...document.querySelectorAll('.sp-slot')];
-    return syl.join('|') === [TEXT, ERROR, TEXT].join('|') && key('k').borderTopColor === ERROR && key('t̪').borderTopColor === SUCCESS && c('#feedback').color === ERROR && document.getElementById('feedback').textContent === '✗  /k/'
-      && getComputedStyle(boxes[3]).borderTopColor === ERROR && getComputedStyle(boxes[3]).color === ERROR && getComputedStyle(boxes[4]).borderTopStyle === 'dashed' && boxes.slice(0, 5).map(b => b.textContent).join(' ') === 'p u s t̪ ɐ' && GameCore.current.locked; }, [ACCENT, TEXT, ERROR, SUCCESS]),
-    'Words: a wrong pick turns that character red; the key pressed is red, the right key green, the missed box red, the box never asked dashed; the game is held');
+    return syl.join('|') === [TEXT, ERROR, TEXT].join('|') && key('k').color === ERROR && key('k').boxShadow.startsWith(ERROR) && key('t̪').color === SUCCESS && key('t̪').boxShadow.startsWith(SUCCESS) && c('#feedback').color === ERROR && document.getElementById('feedback').textContent === '✗  /k/'
+      && getComputedStyle(boxes[3]).borderBottomColor === ERROR && getComputedStyle(boxes[3]).color === ERROR && getComputedStyle(boxes[4]).borderBottomStyle === 'dashed' && boxes.slice(0, 5).map(b => b.textContent).join(' ') === 'p u s t̪ ɐ' && GameCore.current.locked; }, [ACCENT, TEXT, ERROR, SUCCESS]),
+    'Words: a wrong pick turns that character red; the key pressed is red, the right key green (each with a bar of its color along the bottom), the missed box\'s line red, the box never asked dashed; the game is held');
   await pg.waitForTimeout(1300);
   ok(await fr0.evaluate(([ACCENT, TEXT, ERROR]) => [...document.querySelectorAll('#tel-char .syl')].map(e => getComputedStyle(e).color).join('|') === [TEXT, ERROR, ACCENT].join('|') && !GameCore.current.locked && document.getElementById('feedback').textContent === ''
       && !document.querySelector('.kb-btn.ok, .kb-btn.err') && !!document.querySelector('.sp-syl.now .sp-slot.cur'), [ACCENT, TEXT, ERROR]),
@@ -321,8 +329,8 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
   ok(await fr0.evaluate(() => document.querySelectorAll('#kCons .key').length === TeluguData.consonants.length && document.querySelectorAll('#kDigits .key').length === TeluguData.digits.length && !!LookalikeData.rows), 'the Lookalike Builder draws its keys from TeluguData and has LookalikeData\'s CSV reader');
   // its bar (the switch, the character, its lookalikes) stays under the header while the keyboard scrolls
   await fr0.click('#kb .key[data-ch="క"]');
-  ok(await fr0.evaluate(() => { const g = s => getComputedStyle(document.querySelector(s)); return document.querySelector('.mode-opt[aria-checked="true"]').dataset.mode === 'looks' && g('.kb').borderTopColor === g('.mode-opt[aria-checked="true"]').borderTopColor && g('.keys.c').gridTemplateColumns.split(' ').length === 10; }),
-    'the Lookalike Builder: choosing a character switches to "Looks Like" (keyboard outlined in gold); consonants run ten to a row on a wide screen');
+  ok(await fr0.evaluate(() => { const g = s => getComputedStyle(document.querySelector(s)); return document.querySelector('.mode-opt[aria-checked="true"]').dataset.mode === 'looks' && g('.kb').boxShadow.startsWith('rgb(201, 152, 26) 0px 3px 0px 0px inset') && g('.keys.c').gridTemplateColumns.split(' ').length === 10; }),
+    'the Lookalike Builder: choosing a character switches to "Looks Like" (a gold bar along the top of the keyboard); consonants run ten to a row on a wide screen');
   // (the header's height depends on the font in use, so the bar must follow the header and not a fixed number)
   const pinned = () => fr0.evaluate(async () => { const frames = n => new Promise(r => { const step = () => (n-- > 0 ? requestAnimationFrame(step) : r()); step(); });
     await frames(3); window.scrollTo(0, 400); await frames(2);
@@ -333,10 +341,15 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
   await fr0.addStyleTag({ content: '.g-header .g-title { font-size: 22px !important; line-height: 2 !important; }' });
   const taller = await pinned();
   ok(taller.height > pin.height + 10 && Math.abs(taller.headTop) < 0.6 && Math.abs(taller.gap) < 0.6, 'the Lookalike Builder: when the header is a different height (another font, larger text) the bar still sits right under it');
-  // the reference pages: the header stays at the top (the window scrolls, not <body>)
+  // the reference pages scroll as a whole (the window, not <body>), with no header bar of their own; on a wide screen the
+  // Vowel Diacritics chart's row of signs stays at the top of the page while its rows scroll under it
   for (const id of ['rosetta', 'signs-conjuncts', 'sound-charts']) { const f = await frameOf(id);
-    ok(await f.evaluate(async () => { window.scrollTo(0, 600); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const r = window.scrollY > 300 && Math.round(document.querySelector('.g-header').getBoundingClientRect().top) === 0 && document.body.scrollTop === 0; window.scrollTo(0, 0); return r; }),
-      id + ': the header stays in view when the page scrolls'); }
+    ok(await f.evaluate(async () => { window.scrollTo(0, 600); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const r = window.scrollY > 300 && document.body.scrollTop === 0 && !document.querySelector('.g-header'); window.scrollTo(0, 0); return r; }),
+      id + ': the page scrolls as a whole, with no header bar'); }
+  { const f = await frameOf('signs-conjuncts');
+    ok(await f.evaluate(async () => { const t = document.getElementById('chart'); window.scrollTo(0, t.getBoundingClientRect().top + scrollY + 300); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const th = document.querySelector('#chart thead th:nth-child(2)').getBoundingClientRect(); const r = Math.round(th.top) === 0 && t.getBoundingClientRect().top < -200; window.scrollTo(0, 0); return r; }),
+      'signs-conjuncts: on a wide screen the chart\'s row of signs stays at the very top while its rows scroll under it'); }
   // The notation chosen on the home page reaches the next page opened (each page is loaded afresh from Home)
   await pg.evaluate(() => { location.hash = ''; }); await pg.waitForTimeout(150);
   // It is in the Settings menu, which the ☰ button at the top right opens
@@ -352,7 +365,7 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     return menu.width > 150 && menu.top >= btn.bottom && Math.abs(menu.right - btn.right) < 1 && menu.left >= 0 && menu.right <= innerWidth
       && document.querySelector('#settings-menu').contains(document.elementFromPoint(seg.left + seg.width / 2, seg.top + seg.height / 2)) && document.documentElement.scrollWidth <= innerWidth; }),
     '☰ opens the Settings menu under itself, lined up with its right edge, over the page and inside the window');
-  ok(await top.evaluate(() => [...document.querySelectorAll('#prefs .seg-opt')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')).join(' ')) === 'IPA* ISO', 'the menu shows the IPA | ISO control, IPA selected');
+  ok(await top.evaluate(() => [...document.querySelectorAll('#prefs .seg-opt[data-setting="notation"]')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')).join(' ')) === 'IPA* ISO', 'the menu shows the IPA | ISO control, IPA selected');
   ok(await css(top, '.seg-opt.on', 'background-color') !== await css(top, '.seg-opt:not(.on)', 'background-color') && await css(top, '.settings-menu', 'position') === 'absolute', 'the control is styled by home.css (selected option highlighted)');
   await pg.click('#prefs .seg-opt[data-value="iso"]');
   ok(await top.evaluate(() => !document.getElementById('settings-menu').hidden && document.querySelector('#prefs .seg-opt.on').textContent === 'ISO'), 'choosing ISO leaves the menu open, with ISO selected');
@@ -377,17 +390,18 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     TeluguProgress.miss({ game: 'phonemes', key: 'క', ask: 'telugu' }); });
   await pg.evaluate(() => { location.hash = ''; }); await pg.waitForTimeout(250);
   ok(await pg.evaluate(() => !document.querySelector('.tile-check') && !/✓/.test(document.getElementById('sections').textContent) && document.querySelector('a.tile[href="#/review"] .tile-badge').textContent === '1 to revisit'), 'back on Home there is no ✓ on any tile (the Review tile still counts the miss)');
-  // An item waits in Review: its tile, first in Training, is outlined in the highlight color, and so is the Training arrow. Nothing else is.
+  // An item waits in Review: its tile, first in Training, takes the highlight color (a tint, and a bar down its left edge), and so does the Training arrow. Nothing else does.
   const reviewLook = () => pg.evaluate(() => { const x = e => e.getBoundingClientRect(), secs = [...document.querySelectorAll('.section')], tr = secs.find(s => s.dataset.section === 'Training'), rv = document.querySelector('a.tile[href="#/review"]');
     const arrow = s => getComputedStyle(s.querySelector('.section-toggle svg')).color, badge = rv.querySelector('.tile-badge'), head = x(tr.querySelector('.section-head')), tog = x(tr.querySelector('.section-toggle svg')), title = x(tr.querySelector('.section-name'));
-    return { first: tr.querySelector('a.tile') === rv, order: secs.map(s => s.dataset.section).slice(0, 3).join(), border: getComputedStyle(rv).borderTopColor, ring: getComputedStyle(rv).boxShadow, others: [...document.querySelectorAll('a.tile:not(.soon)')].filter(t => t !== rv).map(t => getComputedStyle(t).borderTopColor),
+    return { first: tr.querySelector('a.tile') === rv, order: secs.map(s => s.dataset.section).slice(0, 3).join(), tint: getComputedStyle(rv).backgroundImage, ring: getComputedStyle(rv).boxShadow, others: [...document.querySelectorAll('a.tile:not(.soon)')].filter(t => t !== rv).map(t => getComputedStyle(t).boxShadow + ' | ' + getComputedStyle(t).backgroundImage),
       arrows: secs.map(arrow), badge: badge ? [badge.textContent, getComputedStyle(badge).backgroundColor, x(badge).right <= x(rv).right && x(badge).top >= x(rv).top && (() => { const r = document.createRange(); r.selectNodeContents(rv.querySelector('.tile-title')); return x(badge).left > r.getBoundingClientRect().right; })()] : null,      // in the tile's top right corner, clear of the title
       atEnd: Math.abs(tog.right - head.right) < 1 && tog.left > title.right, counts: document.querySelectorAll('#sections .section-count').length, ready: /\d+ of \d+ ready/.test(document.getElementById('home').innerText), size: [Math.round(x(rv).width), Math.round(x(tr.querySelectorAll('a.tile')[1]).width), Math.round(x(rv).top - x(tr.querySelectorAll('a.tile')[1]).top)] }; });
   await pg.mouse.move(5, 5);
   let rl = await reviewLook();
-  const GOLD = 'rgb(201, 152, 26)', PLAIN = 'rgb(37, 38, 72)', MUTED = 'rgb(156, 156, 200)';
+  const GOLD = 'rgb(201, 152, 26)', MUTED = 'rgb(156, 156, 200)';
   ok(rl.first && rl.order === 'Reference,Training,Alphabet' && rl.size[0] === rl.size[1] && rl.size[2] === 0, 'Home: Review is the first tile of Training, a tile like its neighbors (same size, same row)');
-  ok(rl.border === GOLD && rl.ring.includes(GOLD) && rl.others.every(c => c === PLAIN) && rl.badge[0] === '1 to revisit' && rl.badge[1] === GOLD && rl.badge[2], 'Home: with an item waiting, the Review tile alone is outlined in the highlight color, its count in a badge of the same');
+  ok(rl.ring.startsWith(GOLD + ' 4px 0px 0px 0px inset') && /gradient/.test(rl.tint) && rl.others.every(c => !c.includes(GOLD) && / \| none$/.test(c)) && rl.badge[0] === '1 to revisit' && rl.badge[1] === GOLD && rl.badge[2],
+    'Home: with an item waiting, the Review tile alone takes the highlight color: tinted, with a bar down its left edge, its count in a badge of the same');
   ok(rl.arrows[1] === GOLD && rl.arrows.filter((c, i) => i !== 1).every(c => c === MUTED) && rl.atEnd, 'Home: the Training arrow takes the highlight color too; the other arrows stay muted; each sits at the end of its heading line');
   ok(rl.counts === 0 && !rl.ready, 'Home: no section says "x of y ready"');
   await pg.click('.section:nth-of-type(2) .section-toggle'); await pg.mouse.move(5, 5); await pg.waitForTimeout(250);
@@ -410,8 +424,8 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
       && getComputedStyle(document.querySelector('[data-chart="phonemes"] .cross')).visibility === 'visible'; }), 'Profile: pointing at the chart reads out the nearest run (its number and date, correct answers, error rate) beside a reading line');
   ok(await pf.evaluate(() => { const x = s => document.querySelector(s).getBoundingClientRect(), zone = document.querySelector('.pf-danger'), btn = document.getElementById('reset'), last = [...document.querySelectorAll('.pf-card')].pop().getBoundingClientRect(), bg = getComputedStyle(btn).backgroundColor.match(/\d+/g).map(Number);
     return x('.pf-danger').top >= last.bottom && zone.querySelector('h2').textContent === 'Danger Zone' && zone.contains(btn) && !btn.disabled && btn.textContent === 'Reset statistics'
-      && bg[0] > 200 && bg[1] < 140 && bg[2] < 140 && getComputedStyle(zone.querySelector('h2')).color === getComputedStyle(btn).backgroundColor && getComputedStyle(zone).borderTopColor !== getComputedStyle(document.querySelector('.pf-card')).borderTopColor; }),
-    'Profile: the Danger Zone sits under all the charts, labeled in red, with a red "Reset statistics" button');
+      && bg[0] > 200 && bg[1] < 140 && bg[2] < 140 && getComputedStyle(zone.querySelector('h2')).color === getComputedStyle(btn).backgroundColor && getComputedStyle(zone).boxShadow.startsWith(getComputedStyle(btn).backgroundColor + ' 4px 0px 0px 0px inset'); }),
+    'Profile: the Danger Zone sits under all the charts, labeled in red, a red bar down its edge, with a red "Reset statistics" button');
   await pf.click('#reset');
   ok(await pf.evaluate(() => document.getElementById('reset').textContent === 'Click again to erase all history' && TeluguProgress.runCount() === 5), 'Profile: the first click only asks for a second one');
   await pf.click('#reset'); await pg.waitForTimeout(150);
@@ -420,7 +434,39 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
   await pg.evaluate(() => { location.hash = ''; }); await pg.waitForTimeout(250);
   await pg.mouse.move(5, 5);
   rl = await reviewLook();
-  ok(rl.badge === null && rl.border === PLAIN && rl.ring === 'none' && rl.arrows.every(c => c === MUTED), 'and Home shows nothing waiting: the Review tile and the Training arrow are plain again, with no count');
+  ok(rl.badge === null && rl.tint === 'none' && !rl.ring.includes(GOLD) && rl.arrows.every(c => c === MUTED), 'and Home shows nothing waiting: the Review tile and the Training arrow are plain again, with no count');
+  // The browser's Back button: opening a page is one step of history, so one Back from any page is home. (Loading a page
+  // into the frame in place would be a second step, every time after the first: Back would only empty the frame.)
+  { await pg.evaluate(() => { location.hash = ''; }); await pg.waitForTimeout(200);
+    const backs = [];
+    for (const id of ['phonemes', 'rosetta', 'signs-conjuncts', 'phonemes']) {
+      await pg.click(`a.tile[href="#/${id}"]`); await pg.waitForTimeout(400);
+      let n = 0; while (!(await pg.evaluate(() => !document.getElementById('home').hidden)) && n < 3) { await pg.evaluate(() => history.back()); await pg.waitForTimeout(350); n++; }
+      backs.push(n); }
+    ok(backs.join() === '1,1,1,1', 'one Back from any page is home, the first page opened and every one after it: ' + backs.join(', '));
+    await pg.evaluate(() => history.forward()); await pg.waitForTimeout(500);
+    ok(await pg.evaluate(() => !document.getElementById('app').hidden && document.getElementById('app-frame').getAttribute('src') === 'alphabet/01_phonemes.html'), 'and Forward opens it again');
+    await pg.evaluate(() => { location.hash = ''; }); await pg.waitForTimeout(250); }
+  // Signs & Conjuncts: the conjunct cards, after any first letter, are narrow (175px at the least) and all one height
+  { const f = await frameOf('signs-conjuncts');
+    const m = async ch => { if (ch) await f.click(`#hosts .hk[data-ch="${ch}"]`); return f.evaluate(() => { const r = [...document.querySelectorAll('.cj:not([hidden])')].map(c => c.getBoundingClientRect());
+      return { w: Math.min(...r.map(x => x.width)), cols: new Set(r.map(x => Math.round(x.left))).size, h: new Set(r.map(x => Math.round(x.height))).size, over: [...document.querySelectorAll('.cj')].filter(c => c.scrollWidth > c.clientWidth + 1).length }; }); };
+    const k = await m(), ma = await m('మ'); await m('క');
+    ok(k.w >= 175 && k.w < 200 && k.cols === 6 && k.h === 1 && k.over === 0 && ma.h === 1 && ma.over === 0, 'Signs & Conjuncts: the cards are narrow (' + Math.round(k.w) + 'px, six to a row at 1200px), all one height, and nothing spills out of one, after క (its fused క్ష with "usual త్ష") or మ'); }
+  // The Telugu font setting: each font draws the page, and the stand-ins sit their letters where Noto Sans Telugu does
+  { const fonts = ['noto-sans', 'noto-serif', 'tiro', 'suranna'], seen = {};
+    for (const font of fonts) {
+      await pg.evaluate(v => TeluguSettings.set('teluguFont', v), font);
+      const f = await frameOf('diacritics'); await f.evaluate(() => document.fonts.ready); await pg.waitForTimeout(150);
+      seen[font] = await f.evaluate(() => { document.getElementById('setup-start').click();
+        const t = document.getElementById('tel-char'); t.textContent = 'కా'; const c0 = 0, c = document.querySelector('.char-card').getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(t); const ink = r.getBoundingClientRect();
+        return { family: getComputedStyle(t).fontFamily.replace(/"/g, ''), loaded: [...document.fonts].filter(x => x.status === 'loaded').map(x => x.family.replace(/"/g, '')),
+                 mid: Math.round(((ink.top + ink.bottom) / 2 - c.top) / c.height * 100), lineH: Math.round(ink.height) }; }); }
+    ok(fonts.every(v => seen[v].family.startsWith({ 'noto-sans': 'Noto Sans Telugu', 'noto-serif': 'Telugu Text Serif', tiro: 'Telugu Text Tiro', suranna: 'Telugu Text Suranna' }[v])),
+      'a game\'s card is set in the chosen font: ' + fonts.map(v => seen[v].family.split(',')[0]).join(' / '));
+    ok(['Telugu Text Serif', 'Telugu Text Tiro', 'Telugu Text Suranna'].every((n, i) => seen[fonts[i + 1]].loaded.includes(n)), 'and each stand-in loads (its file is found and is a font)');
+    ok(fonts.every(v => Math.abs(seen[v].mid - seen['noto-sans'].mid) <= 3 && seen[v].lineH === seen['noto-sans'].lineH), 'and sits the letters in the same place on the card, in a line of the same height (its ascent and descent are Noto Sans Telugu\'s): ' + fonts.map(v => seen[v].mid + '%/' + seen[v].lineH).join(' '));
+    await pg.evaluate(() => TeluguSettings.set('teluguFont', 'noto-sans')); await pg.evaluate(() => { location.hash = ''; }); await pg.waitForTimeout(200); }
   // Fonts. A font file that is missing or broken raises no error: the page is simply drawn in a font of the device. So ask the browser.
   { const fr = await frameOf('phonemes'); await fr.evaluate(() => document.fonts.ready); await pg.waitForTimeout(200);
     const f = await fr.evaluate(() => ({ faces: [...document.fonts].filter(x => x.status === 'loaded').map(x => x.family.replace(/"/g, '')),

@@ -13,7 +13,7 @@ const vis = () => entries().filter(e => !e.hidden);
 const find = k => entries().find(e => e.dataset.key === k);
 const q = v => { $('q').value = v; $('q').dispatchEvent(new w.Event('input')); };
 
-ok(d.title === 'Rosetta Stone' && /game\.css/.test(raw) && !!d.querySelector('header.g-header .g-title'), 'titled, uses app stylesheet and header');
+ok(d.title === 'Rosetta Stone' && /game\.css/.test(raw) && !d.querySelector('header, .g-header, #count'), 'titled, uses the app stylesheet; no header bar of its own (the app\'s bar above it names the page), so no count');
 ok(entries().length === TD.letters.length + TD.signs.length + Object.keys(RD.historical).length, 'one card per letter and sign, and per historical mark (ఁ): ' + entries().length);
 ok(TD.letters.every(l => find(l.ch)) && TD.signs.every(s => find(s.sign || '(none)')), 'every TeluguData letter and sign has a card');
 ok(entries().every(e => e.querySelectorAll('.snd').length === 2), 'every card shows IPA and ISO chips');
@@ -43,9 +43,9 @@ ok(find('ఙ').classList.contains('rare') && find('ఱ').classList.contains('rar
 const total = entries().length;
 $('show-rare').checked = false; $('show-rare').dispatchEvent(new w.Event('change'));
 ok(!find('ఱ') || find('ఱ').hidden, 'extra hidden when unchecked');
-ok(find('ఙ').hidden && vis().length < total && /of \d+ characters/.test($('count').textContent), 'rare hidden too; count: ' + $('count').textContent);
+ok(find('ఙ').hidden && vis().length < total, 'rare hidden too: ' + vis().length + ' of ' + total);
 $('show-rare').checked = true; $('show-rare').dispatchEvent(new w.Event('change'));
-ok(vis().length === total && /^\d+ characters$/.test($('count').textContent), 'checking restores all');
+ok(vis().length === total, 'checking restores all');
 // search
 q('sh');
 ok(vis().some(e => e.dataset.key === 'శ') && vis().some(e => e.dataset.key === 'ష') && vis().length < total / 2, 'search "sh" finds ś/ṣ without accents: ' + vis().length);

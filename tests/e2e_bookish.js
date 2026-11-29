@@ -11,7 +11,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 
 const w = open(), d = w.document, TD = w.TeluguData;
 const cards = () => [...d.querySelectorAll('#letters .bk')].map(c => ({ glyph: c.querySelector('.glyph').textContent, name: c.querySelector('h3').firstChild.textContent, sound: c.querySelector('.snd').textContent, note: c.querySelector('p').textContent }));
-ok(d.title === 'Bookish Telugu' && d.querySelector('.g-title').textContent === 'Bookish Telugu' && /<link rel="stylesheet" href="\.\.\/game\.css">\s*<link rel="stylesheet" href="\.\.\/reference\.css">/.test(raw), 'the page is "Bookish Telugu", styled by game.css and reference.css as the other reference pages are');
+ok(d.title === 'Bookish Telugu' && !d.querySelector('header, .g-header') && /<link rel="stylesheet" href="\.\.\/game\.css">\s*<link rel="stylesheet" href="\.\.\/reference\.css">/.test(raw), 'the page is "Bookish Telugu", with no header bar of its own (the app\'s bar above it names the page), styled by game.css and reference.css as the other reference pages are');
 ok([...d.querySelectorAll('.jump a')].map(a => a.textContent + ' ' + a.getAttribute('href')).join(' | ') === 'Letters Out of Use #sec-letters | Sanskrit Loanwords #sec-loans' && $$('h2') === 'Letters Out of Use|Sanskrit Loanwords', 'two parts, with jump links: Letters Out of Use, Sanskrit Loanwords');
 function $$(s) { return [...d.querySelectorAll(s)].map(e => e.textContent).join('|'); }
 

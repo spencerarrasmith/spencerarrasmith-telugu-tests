@@ -54,14 +54,46 @@ ok(!/cat-toggle|g-controls/.test(game), 'game.css has no dead controls-bar rules
     family: (/font-family:\s*'([^']+)'/.exec(m[1]) || [])[1], weight: (/font-weight:\s*(\d+(?: \d+)?)\s*;/.exec(m[1]) || [])[1],
     file: (/src:\s*url\('([^']+)'\)\s*format\('woff2'\)/.exec(m[1]) || [])[1] || '', swap: /font-display:\s*swap/.test(m[1]) }));
   ok(!/@import/.test(base) && !/https?:\/\//.test(base), 'base.css imports nothing and names no other site');
-  ok(faces.map(f => f.family + ' ' + f.weight).join(' | ') === 'Inter 400 700 | Noto Sans 400 500 | Noto Sans Telugu 400 | Noto Sans Telugu 700 | Noto Serif Telugu 400 | Noto Serif Telugu 600 | Tiro Telugu 400',
-    'base.css declares the five families at the weights the app uses: ' + faces.map(f => f.family + ' ' + f.weight).join(' | '));
+  ok(faces.map(f => f.family + ' ' + f.weight).join(' | ') === 'Inter 400 700 | Noto Sans 400 500 | Noto Sans Telugu 400 | Noto Sans Telugu 700 | Noto Serif Telugu 400 | Noto Serif Telugu 600 | Tiro Telugu 400 | Suranna 400 | Telugu Text Serif 400 700 | Telugu Text Tiro 400 | Telugu Text Suranna 400',
+    'base.css declares the six families at the weights the app uses, and the three stand-ins of the Telugu font setting: ' + faces.map(f => f.family + ' ' + f.weight).join(' | '));
+  ok(new Set(faces.map(f => f.file)).size === 6 && faces.filter(f => /^Telugu Text /.test(f.family)).every(f => faces.some(g => !/^Telugu Text /.test(g.family) && g.file === f.file)),
+    'six files: each stand-in loads the file of the font it is named for');
   ok(faces.every(f => f.swap && /^fonts\/[a-z-]+-v\d+\.woff2$/.test(f.file) && fs.existsSync(dir + f.file)), 'every face is a .woff2 in fonts/ that exists, has a version in its name (browsers keep it for a year), and swaps in once loaded');
   const used = new Set(faces.map(f => f.file.slice('fonts/'.length))), have = fs.readdirSync(dir + 'fonts').sort();
   const stray = have.filter(n => /\.woff2$/.test(n) ? !used.has(n) : !/^OFL-[a-z-]+\.txt$/.test(n));
   ok(stray.length === 0, 'fonts/ holds only the font files base.css loads and their licenses' + (stray.length ? ' → ' + stray.join(', ') : ''));
   const unlicensed = [...used].filter(n => !have.includes('OFL-' + n.replace(/-v\d+\.woff2$/, '') + '.txt'));
   ok(unlicensed.length === 0, 'every font file has its license beside it (' + used.size + ' fonts)' + (unlicensed.length ? ' → ' + unlicensed.join(', ') : ''));
+})();
+
+// The Material look: one corner radius, a few elevations, and hover that keeps up with the pointer. All of it in base.css.
+(() => { const path = require('path'); const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+  const files = walk(dir).filter(f => /\.(html|css)$/.test(f)).map(f => path.relative(dir, f));
+  const root = rules(base).get(':root');
+  ok(root.get('--radius') === '2px' && ['--elev-1', '--elev-2', '--elev-8', '--elev-24'].every(k => /rgba\(0, 0, 0, /.test(root.get(k) || '')) && root.get('--quick') === '60ms' && /^cubic-bezier\(/.test(root.get('--ease')) && root.has('--surface-hi') && root.has('--hover') && root.has('--press'),
+    'base.css holds the Material tokens: --radius (2px), four elevations (--elev-1, 2, 8, 24), the surface steps, the hover and press layers, --ease and --quick (60ms)');
+  // corners: the one radius everywhere; a circle (a dot, a numbered badge) or a hairline (a bar 2px thin) is the only other shape
+  const corners = files.flatMap(f => [...read(f).matchAll(/border-radius:\s*([^;"]+)[;"]/g)].map(m => [f, m[1].trim()])).filter(([, v]) => !/^(var\(--radius\)( var\(--radius\) 0 0)?|50%|[12]px)$/.test(v));
+  ok(corners.length === 0, 'every corner in the app is --radius (a field: its top two), a circle, or a hairline: no rounded boxes left' + (corners.length ? ' → ' + corners.map(c => c.join(' ')).join(' | ') : ''));
+  // no box drawn around a thing in the border color: --border is for dividers only
+  const boxes = files.flatMap(f => [...read(f).matchAll(/(?:^|[;{\s])border:\s*[\d.]+px (?:solid|dashed) var\(--border\)/g)].map(() => f));
+  ok(boxes.length === 0, 'nothing is boxed in the border color (it draws dividers only: a rule under a heading, between rows)' + (boxes.length ? ' → ' + [...new Set(boxes)].join(', ') : ''));
+  // hover and press: every transition of a color, background, border, or shadow takes var(--quick), but the answer card and a
+  // word's letters, which fade on purpose, and Profile's Reset button (still .15s: the one hover not yet moved onto --quick)
+  const SLOWER = ['game.css .char-card', 'alphabet/04_words.html .syl', 'profile.html .pf-reset'];
+  const slow = []; files.forEach(f => { const css = /\.css$/.test(f) ? read(f) : (read(f).match(/<style>([\s\S]*?)<\/style>/) || [, ''])[1];
+    rules(css).forEach((p, sel) => { const t = p.get('transition'); if (!t) return;
+      t.split(/,(?![^(]*\))/).map(s => s.trim()).filter(s => /^(background|background-color|color|border-color|box-shadow|filter)\b/.test(s) && !/var\(--quick\)/.test(s))
+        .forEach(s => { if (!SLOWER.includes(f + ' ' + sel)) slow.push(f + ' ' + sel + ' { ' + s + ' }'); }); }); });
+  ok(slow.length === 0, 'every hover and press change takes --quick, so a highlight keeps up with the pointer (but ' + SLOWER.join(', ') + ')' + (slow.length ? ' → ' + slow.join(' | ') : ''));
+  // The Telugu font: every Telugu font-family in the app is var(--font-te), but where the app's own look is kept (the
+  // home page's title and logo, the tile icons on Home, "Coming soon", and Profile) and in the Lookalike Builder, which has its own picker
+  const KEEP = ['home.css .logo', 'home.css .flip-face.te', 'home.css .tile-icon', 'shell.css .unit-icon', 'profile.html .pf-icon'];
+  const direct = [], kept = []; files.filter(f => f !== 'base.css' && f !== 'training/02_lookalike-builder.html').forEach(f => { const css = /\.css$/.test(f) ? read(f) : (read(f).match(/<style>([\s\S]*?)<\/style>/) || [, ''])[1];
+    rules(css).forEach((p, sel) => { const ff = p.get('font-family') || ''; if (/Noto Sans Telugu|Noto Serif Telugu|Tiro Telugu|Suranna/.test(ff)) (KEEP.includes(f + ' ' + sel) ? kept : direct).push(f + ' ' + sel); }); });
+  ok(direct.length === 0 && kept.sort().join() === KEEP.slice().sort().join(), 'Telugu text is set in var(--font-te) (the Telugu font setting) everywhere but the title, the logo, and the tile icons: ' + kept.length + ' kept' + (direct.length ? ' → still named: ' + direct.join(' | ') : ''));
+  const uses = files.filter(f => /var\(--font-te\)/.test(read(f)));
+  ok(rules(base).get(':root').get('--font-te') === "'Noto Sans Telugu'" && uses.length >= 10, '--font-te is Noto Sans Telugu until settings.js sets it (' + uses.length + ' pages and stylesheets use it)');
 })();
 
 // The Lookalike Builder is a scrolling tool page, not a game: it links the same shared sheet and keeps its own layout inline.

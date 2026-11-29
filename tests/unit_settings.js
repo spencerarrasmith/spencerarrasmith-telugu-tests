@@ -1,6 +1,7 @@
 const { SITE_DIR } = require('./config');
 // settings.js: the app-wide choices, remembered in this browser: how sounds are written (IPA or ISO), whether
-// the keyboard shows syllables (కా, క్శ on the keys), and what three of the games' checkboxes start at.
+// the keyboard shows syllables (కా, క్శ on the keys), what three of the games' checkboxes start at, and the
+// font Telugu is set in (which settings.js puts on every page that loads it, as --font-te).
 const fs = require('fs'), path = require('path');
 const src = fs.readFileSync(path.join(SITE_DIR, 'settings.js'), 'utf8');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
@@ -76,6 +77,37 @@ ok(S.get('notation') === 'ipa' && S.set('notation', 'iso') && S.get('notation') 
   const fresh = boot().TeluguSettings;
   ok(fresh.absorb({ notation: 'iso' }) === true && fresh.get('notation') === 'iso', 'a browser that never chose takes even an unstamped choice'); }
 
+// The Telugu font: four choices, Noto Sans Telugu unless another is chosen; each is a font-family list for --font-te
+{ const w = boot(), S = w.TeluguSettings;
+  ok(JSON.stringify(S.options('teluguFont').map(o => [o.value, o.label, o.example])) === '[["noto-sans","Noto Sans Telugu","క్ర"],["noto-serif","Noto Serif Telugu","క్ర"],["tiro","Tiro Telugu","క్ర"],["suranna","Suranna","క్ర"]]'
+     && S.options('teluguFont').every(o => o.hint.length > 10) && S.get('teluguFont') === 'noto-sans', 'Telugu font: four choices (each with a hint, and క్ర for the menu to show it on), Noto Sans Telugu by default');
+  ok(S.fontFamily() === "'Noto Sans Telugu'" && S.fontFamily('noto-serif') === "'Telugu Text Serif', 'Noto Sans Telugu'" && S.fontFamily('tiro') === "'Telugu Text Tiro', 'Noto Sans Telugu'" && S.fontFamily('suranna') === "'Telugu Text Suranna', 'Noto Sans Telugu'" && S.fontFamily('comic-sans') === "'Noto Sans Telugu'",
+    'fontFamily(): the chosen font\'s family list (or the one named; an unknown name is the chosen one), Noto Sans Telugu after any other for what it does not draw');
+  ok(S.set('teluguFont', 'tiro') && S.fontFamily() === "'Telugu Text Tiro', 'Noto Sans Telugu'" && S.set('teluguFont', 'helvetica') === false && S.get('teluguFont') === 'tiro', 'a choice is kept, and an unknown font refused');
+  // base.css has a face for every family a choice names: the same file as the font itself, for Telugu only
+  const base = fs.readFileSync(path.join(SITE_DIR, 'base.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const faces = [...base.matchAll(/@font-face\s*\{([^}]*)\}/g)].map(m => m[1]), face = n => faces.filter(f => f.includes(`font-family: '${n}'`));
+  const named = [...new Set(S.options('teluguFont').flatMap(o => S.fontFamily(o.value).match(/'[^']+'/g).map(s => s.slice(1, -1))))];
+  ok(named.join() === 'Noto Sans Telugu,Telugu Text Serif,Telugu Text Tiro,Telugu Text Suranna' && named.every(n => face(n).length >= 1), 'base.css declares every family the choices name: ' + named.join(', '));
+  const file = n => (/url\('([^']+)'\)/.exec(face(n)[0]) || [])[1];
+  ok(file('Telugu Text Serif') === file('Noto Serif Telugu') && file('Telugu Text Tiro') === file('Tiro Telugu') && file('Telugu Text Suranna') === file('Suranna'),
+    'each stand-in is the same file as the font it is named for (nothing more to download): ' + ['Serif', 'Tiro', 'Suranna'].map(n => file('Telugu Text ' + n)).join(', '));
+  ok(['Telugu Text Serif', 'Telugu Text Tiro', 'Telugu Text Suranna'].every(n => /unicode-range: U\+0951-0952, U\+0964-0965, U\+0C00-0C7F, U\+1CDA, U\+1CF2, U\+200C-200D, U\+25CC;/.test(face(n)[0])),
+    'and is for Telugu only (unicode-range): Latin, digits, and dashes still come from Noto Sans Telugu');
+  // Tiro and Suranna are made to stand in for Noto Sans Telugu: its line height and baseline (87% up, 48% down), at the letters' size
+  const pct = (n, p) => +(new RegExp(p + ':\\s*([\\d.]+)%').exec(face(n)[0]) || [])[1], size = n => (pct(n, 'size-adjust') || 100) / 100;
+  ok(['Telugu Text Tiro', 'Telugu Text Suranna'].every(n => Math.abs(pct(n, 'ascent-override') * size(n) - 87) < 0.2 && Math.abs(pct(n, 'descent-override') * size(n) - 48) < 0.2 && pct(n, 'line-gap-override') === 0) && size('Telugu Text Suranna') === 1.12,
+    'Tiro and Suranna take Noto Sans Telugu\'s line height and baseline (87% / 48% of the size, after Suranna\'s 112%)'); }
+// …and settings.js sets it on the page it is loaded in: at once, and again on any change
+{ const props = []; const w = fakeWin(false, { [KEY]: JSON.stringify({ teluguFont: 'suranna', _t: 5 }) });
+  w.document = { documentElement: { style: { setProperty: (k, v) => props.push(k + '=' + v) } } };
+  new Function('window', 'module', src)(w, undefined); const S = w.TeluguSettings;
+  ok(props.join() === "--font-te='Telugu Text Suranna', 'Noto Sans Telugu'", 'a page that loads settings.js has its Telugu font set as it loads: ' + props.join());
+  S.set('teluguFont', 'noto-serif'); ok(props.at(-1) === "--font-te='Telugu Text Serif', 'Noto Sans Telugu'", 'and again when it changes on this page');
+  w.store[KEY] = JSON.stringify({ teluguFont: 'noto-sans', _t: 9 }); w.fire('storage', { key: KEY });
+  ok(props.at(-1) === "--font-te='Noto Sans Telugu'", 'or in another tab, or in the home page\'s menu while this page is open in it'); }
+{ const w = fakeWin(); new Function('window', 'module', src)(w, undefined); ok(!!w.TeluguSettings, 'with no document (Node) it only offers the API'); }
+
 // load order and coverage
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 const pages = walk(SITE_DIR).filter(f => f.endsWith('.html')).map(f => [path.relative(SITE_DIR, f), fs.readFileSync(f, 'utf8')]);
@@ -87,6 +119,11 @@ ok(/<script src="settings\.js"><\/script>\s*<script src="units\.js">/.test(idx),
 const setters = pages.filter(([, s]) => /Settings\.set\(|TeluguSettings\.set\(/.test(s)).map(([f]) => f);
 ok(setters.join() === 'index.html,training/04_keyboard.html' && !/Settings\.set\('notation'/.test(pages.find(([f]) => f === 'training/04_keyboard.html')[1]),
   'only the home page changes a setting, and the Telugu Keyboard page its own one ("Keyboard shows syllables"): ' + setters.join());
+// every page that shows Telugu loads settings.js, for its font: all but the "Coming soon" pages (whose only Telugu is the
+// unit's icon, which keeps the app's own font) and the External Links page (none)
+const without = pages.filter(([, s]) => !/<script src="(\.\.\/)?settings\.js"><\/script>/.test(s));
+ok(without.every(([f, s]) => /LessonShell\.placeholder\(/.test(s) || f === 'reference/00_external.html') && without.length === 32,
+  'every page with Telugu on it loads settings.js, and so the chosen font; only the 31 "Coming soon" pages and External Links do not: ' + without.filter(([f, s]) => !/LessonShell\.placeholder\(/.test(s)).map(([f]) => f).join(', '));
 const direct = walk(SITE_DIR).filter(f => /\.(html|js)$/.test(f) && !f.endsWith('settings.js')).filter(f => fs.readFileSync(f, 'utf8').includes(KEY)).map(f => path.relative(SITE_DIR, f));
 ok(direct.length === 0, 'nothing but settings.js touches its storage key ' + direct.join(', '));
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);

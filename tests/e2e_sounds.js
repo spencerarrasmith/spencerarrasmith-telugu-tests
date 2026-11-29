@@ -10,7 +10,7 @@ const all = (sel, root = d) => [...root.querySelectorAll(sel)];
 const text = e => e.textContent.replace(/\s+/g, ' ').trim();
 const click = id => { $(id).click(); };
 
-ok(d.title === 'Sound Charts' && /\.\.\/game\.css/.test(raw) && /\.\.\/reference\.css/.test(raw) && text(d.querySelector('header.g-header .g-title')) === 'Sound Charts', 'titled, uses the shared stylesheets and header');
+ok(d.title === 'Sound Charts' && /\.\.\/game\.css/.test(raw) && /\.\.\/reference\.css/.test(raw) && !d.querySelector('header, .g-header, #count') && !/countText/.test(raw), 'titled, uses the shared stylesheets; no header bar of its own (the app\'s bar above it names the page), so no count');
 ok(/<script src="\.\.\/settings\.js"><\/script>\s*<script src="\.\.\/telugu-data\.js"><\/script>\s*<script src="sound-charts-data\.js"><\/script>/.test(raw), 'loads settings.js, telugu-data.js, then its own data file');
 ok($('accent').textContent === SD.ENGLISH && SD.ENGLISH === 'General American', 'says which English it compares with: ' + SD.ENGLISH);
 
@@ -82,17 +82,17 @@ ok(all('#cons-rows .offgrid').length === 1 && engIn('#cons-rows') === '' && telI
 
 /* ── count ── */
 const tally = () => { const k = all('#cons .ph, #vowel-chart .spot').map(kind); return ['both', 'te', 'en'].map(x => k.filter(y => y === x).length); };
-ok($('count').textContent === '18 shared · 25 Telugu only · 22 English only' && tally().join() === '18,25,22', 'the header counts what the two charts show: ' + $('count').textContent);
+ok(tally().join() === '18,25,22', 'the two charts show 18 shared sounds, 25 Telugu only, 22 English only');
 
 /* ── rare and extra letters ── */
 const rare = TD.letters.filter(l => l.rare || !l.inBook).map(l => l.ch);
 ok($('show-rare').checked && all('#cons .tel.rare').map(e => e.dataset.ch).sort().join(' ') === 'ఙ ఱ ౘ ౙ' && all('#vowel-rows .tel.rare').map(e => e.dataset.ch).join(' ') === 'ౠ ఌ ౡ అః', 'rare and extra letters are shown to begin with, and marked: ఙ ఱ ౘ ౙ, ౠ ఌ ౡ అః');
 click('show-rare');
 ok(all('.tel').filter(e => !e.closest('#legend')).every(e => !rare.includes(e.dataset.ch)) && all('#vowel-rows .offchart').length === 3 && telIn('#vowel-rows .offchart') === 'ఋ అం', 'unchecking "Include rare and extra letters" removes them from both charts and the lists');
-ok(ph('ŋ').length === 1 && kind(ph('ŋ')[0]) === 'en' && !!ph('ɲ').length && $('count').textContent === '17 shared · 22 Telugu only · 23 English only', 'ŋ is then an English-only sound, and the count follows: ' + $('count').textContent);
+ok(ph('ŋ').length === 1 && kind(ph('ŋ')[0]) === 'en' && !!ph('ɲ').length && tally().join() === '17,22,23', 'ŋ is then an English-only sound: 17 shared, 22 Telugu only, 23 English only');
 ok(places().length === 12 && manners().length === 11, 'the grid keeps its full shape');
 click('show-rare');
-ok(tel('ఙ') && kind(ph('ŋ')[0]) === 'both' && $('count').textContent === '18 shared · 25 Telugu only · 22 English only', 'checking it again brings them back');
+ok(tel('ఙ') && kind(ph('ŋ')[0]) === 'both' && tally().join() === '18,25,22', 'checking it again brings them back');
 
 /* ── only rows and columns in use ── */
 const before = all('#cons .ph').map(p => p.dataset.ipa + boxOf(p)).join('|');
@@ -126,7 +126,7 @@ ok(all('.jump a').map(a => a.getAttribute('href')).every(hf => d.querySelector(h
   ok(text(sp('i').querySelector('text')) === 'ఇi ఈī' && text(sp('ɐ').querySelector('text')) === 'అa' && text(sp('a').querySelector('text')) === 'ఆā' && text(sp('o').querySelector('text')) === 'ఒo ఓō', 'ISO: the vowel chart labels Telugu vowels i ī, a, ā, o ō');
   ok(text(sp('i').querySelectorAll('text')[1]) === '/i/feet' && q('.eng .snd').every(e => /^(\/.+\/|\[.+\])$/.test(e.textContent)) && q('#cons .eng').length === SD.ENGLISH_CONSONANTS.length, 'ISO: English stays in IPA, between slashes or square brackets');
   ok(q('#diphthongs .tel .snd').map(e => e.textContent).join(' ') === 'ai au' && q('#cons-rows .tel .snd')[0].textContent === 'kṣa', 'ISO: the lists follow too (ai au, kṣa)');
-  ok(q('#cons .ph').map(p => p.dataset.ipa + kind(p)).join() === all('#cons .ph').map(p => p.dataset.ipa + kind(p)).join() && D.getElementById('count').textContent === '18 shared · 25 Telugu only · 22 English only', 'ISO: the charts themselves are the same; only the Telugu labels change');
+  ok(q('#cons .ph').map(p => p.dataset.ipa + kind(p)).join() === all('#cons .ph').map(p => p.dataset.ipa + kind(p)).join(), 'ISO: the charts themselves are the same; only the Telugu labels change');
   ok(/ISO, as chosen on the home page/.test(D.getElementById('legend').textContent), 'ISO: the legend says the Telugu sounds are in ISO');
 }
 

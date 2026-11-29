@@ -42,7 +42,8 @@ const MISS = { 'phonemes|క': { game: 'phonemes', key: 'క', ask: 'telugu', no
       '"Reset statistics" is in it, and nowhere else, beside a line saying what it erases and that it cannot be undone');
     ok($('reset').disabled, 'with nothing to erase the button is off');
     const css = raw.match(/<style>([\s\S]*?)<\/style>/)[1];
-    ok(/\.pf-reset \{[^}]*color: #0b0c18;[^}]*background: var\(--error\);/.test(css) && /\.pf-danger h2 \{[^}]*color: var\(--error\)/.test(css) && /\.pf-danger \{[^}]*border: 1px solid rgba\(248, 113, 113/.test(css), 'the button is red (dark text on the error color), under a red heading, in a red-edged box');
+    ok(/\.pf-reset \{[^}]*color: #0b0c18;[^}]*background: var\(--error\);/.test(css) && /\.pf-danger h2 \{[^}]*color: var\(--error\)/.test(css) && /\.pf-danger \{[^}]*background: rgba\(248, 113, 113, \.06\); box-shadow: inset 4px 0 0 var\(--error\);/.test(css) && !/\.pf-danger \{[^}]*border:/.test(css),
+      'the button is red (dark text on the error color), under a red heading, in a box tinted red with a red bar down its left edge (no outline)');
     ok(/<link rel="stylesheet" href="game\.css">\s*<link rel="stylesheet" href="reference\.css">/.test(raw) && ['settings.js', 'units.js', 'progress.js'].every(f => raw.includes(`<script src="${f}"></script>`)) && !/https?:\/\//.test(raw.replace('http://www.w3.org/2000/svg', '')) && !/localStorage/.test(raw),
       'the page uses the shared stylesheets and scripts, draws its charts itself (no library, nothing fetched), and reads the store only through progress.js');
     // a session finished somewhere else (a game in another tab) shows up without a reload

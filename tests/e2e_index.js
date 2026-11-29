@@ -53,6 +53,11 @@ ok([...d.querySelectorAll('.section')[1].querySelectorAll('a.tile')].map(a => a.
     if (d.getElementById('app').hidden || frame.getAttribute('src') !== t.src || d.getElementById('app-title').textContent !== t.title) { ok(false, 'route ' + t.id); }
   }
   ok(true, 'all 41 routes open the right page and title');
+  // A page is loaded into the frame by taking the frame out and putting it back, so the load is not a step of the
+  // browser's history: one Back from any page is home (checked in a real browser in e2e_browser)
+  ok(frame.isConnected && d.querySelectorAll('#app-frame').length === 1 && frame.parentElement === d.getElementById('app') && frame === d.getElementById('app-frame')
+     && /function load\(src, title\) \{\n[^\n]*\n\s*frame\.remove\(\);\n\s*if \(src\) \{ frame\.src = src;[^\n]*\n[^\n]*\n\s*parent\.insertBefore\(frame, next\);/.test(src) && !/^\s*frame\.src = tile\.src;/m.test(src),
+    'the frame stays the same element, in its place; a page is loaded into it out of the page (load(): remove, set src, put back), never by setting src in place');
   w.location.hash = '#/review'; await wait();
   ok(!d.getElementById('app').hidden && frame.getAttribute('src') === 'training/01_review.html' && d.getElementById('app-title').textContent === 'Review', 'Review route opens training/01_review.html');
   w.location.hash = '#/'; await wait();
@@ -72,8 +77,8 @@ ok([...d.querySelectorAll('.section')[1].querySelectorAll('a.tile')].map(a => a.
   ok(sect('Training').classList.contains('has-due') && arrow('Training').getAttribute('aria-label') === 'Hide Training (2 to revisit)' && arrow('Training').title === 'Hide Training (2 to revisit)' && arrow('Alphabet').getAttribute('aria-label') === 'Hide Alphabet',
     'the Training arrow is lit too, and its label says why (color is not the only sign); the other arrows are untouched');
   { const css = fs.readFileSync(dir + 'home.css', 'utf8');
-    ok(/\.section\.has-due \.section-toggle svg \{ color: var\(--accent\); \}/.test(css) && /\.tile\.due \{ border-color: var\(--accent\);/.test(css) && /\.tile\.due \.tile-badge \{ background: var\(--accent\);/.test(css) && !/\.featured|\.tile\.review/.test(css),
-      'the highlight is the accent color (the app\'s orange-gold): on the arrow, around the tile, and behind its count; the old strip\'s styles are gone');
+    ok(/\.section\.has-due \.section-toggle svg \{ color: var\(--accent\); \}/.test(css) && /\.tile\.due \{ background-image: linear-gradient\(var\(--accent-glow\), var\(--accent-glow\)\); box-shadow: inset 4px 0 0 var\(--accent\), var\(--elev-1\); \}/.test(css) && /\.tile\.due \.tile-badge \{ background: var\(--accent\);/.test(css) && !/\.featured|\.tile\.review/.test(css),
+      'the highlight is the accent color (the app\'s orange-gold): on the arrow, as a tint and a bar down the tile\'s left edge (no outline), and behind its count; the old strip\'s styles are gone');
     ok(/\.section-head > \.section-title \{ flex: 1 1 auto;/.test(css) && /\.section-toggle \{[^}]*display: flex;[^}]*justify-content: space-between;[^}]*width: calc\(100% \+ 16px\);[^}]*font: inherit;[^}]*cursor: pointer;/.test(css),
       'the button fills the heading line, name at one end and arrow at the other, in the heading\'s own type'); }
   P.run('phonemes', { total: 51, correct: 51, attempts: 51 });
@@ -109,7 +114,7 @@ ok([...d.querySelectorAll('.section')[1].querySelectorAll('a.tile')].map(a => a.
     ok(!d.getElementById('home').hidden && !frame.hasAttribute('src') && d.title === 'Telugu Suite', 'and Home comes back from it');
   }
   /* ── how sounds are written: the one app-wide setting, chosen here ── */
-  const seg = () => [...d.querySelectorAll('#prefs .seg-opt')], on = () => seg().filter(b => b.classList.contains('on')).map(b => b.dataset.value).join();
+  const seg = () => [...d.querySelectorAll('#prefs .seg-opt[data-setting="notation"]')], on = () => seg().filter(b => b.classList.contains('on')).map(b => b.dataset.value).join();
   ok(d.querySelector('header.hero #prefs .pref[role=radiogroup]') && seg().map(b => b.textContent).join('|') === 'IPA|ISO' && seg().every(b => b.getAttribute('role') === 'radio' && b.title.length > 10), 'the Settings menu holds a "Sounds as" control with two options, IPA and ISO');
   ok(on() === 'ipa' && seg()[0].getAttribute('aria-checked') === 'true' && seg()[1].getAttribute('aria-checked') === 'false' && d.getElementById('pref-eg').textContent === 'క is written /k/', 'IPA is selected on a first visit; the example reads "క is written /k/"');
   ok(w.localStorage.getItem('telugu.settings.v1') === null, 'nothing is stored until a choice is made');
@@ -119,11 +124,30 @@ ok([...d.querySelectorAll('.section')[1].querySelectorAll('a.tile')].map(a => a.
   ok(d.querySelectorAll('a.tile').length === 44 && rvBadge() === '3 to revisit', 'the tiles are untouched by the change');
   seg()[1].click(); ok(on() === 'iso', 'choosing the selected option again changes nothing');
   w.TeluguSettings.set('notation', 'ipa'); ok(on() === 'ipa' && d.getElementById('pref-eg').textContent === 'క is written /k/', 'a change made elsewhere (another tab) shows here at once');
-  ok(!/telugu-data\.js/.test(src) && /Settings\.set\('notation'/.test(src), 'the home page only stores the choice; it loads no letter data');
+  ok(!/telugu-data\.js/.test(src) && /data-setting="notation"/.test(src) && /Settings\.set\(b\.dataset\.setting, b\.dataset\.value\)/.test(src), 'the home page only stores the choice; it loads no letter data');
+  /* ── Telugu font: the second row, four buttons, each showing క్ర in its font ── */
+  { const fb = () => [...d.querySelectorAll('#prefs .seg-opt[data-setting="teluguFont"]')], row = () => fb()[0].closest('.pref'), Set_ = w.TeluguSettings;
+    const fontNow = () => d.documentElement.style.getPropertyValue('--font-te').trim();
+    ok(row() === d.querySelectorAll('#prefs .pref')[1] && row().getAttribute('role') === 'radiogroup' && row().querySelector('.pref-label').textContent === 'Telugu font',
+      'the Settings menu\'s second row is "Telugu font", a group of choices');
+    ok(fb().map(b => b.getAttribute('aria-label')).join('|') === 'Noto Sans Telugu|Noto Serif Telugu|Tiro Telugu|Suranna' && fb().every(b => b.textContent === 'క్ర' && b.getAttribute('role') === 'radio' && b.title.startsWith(b.getAttribute('aria-label') + ': ')),
+      'four fonts, each a button showing క్ర (named for a screen reader, its description in the tooltip)');
+    ok(fb().every(b => b.style.fontFamily.replace(/["']/g, '') === (Set_.fontFamily(b.dataset.value) + ', sans-serif').replace(/'/g, '')), 'each button is drawn in its own font: ' + fb().map(b => b.style.fontFamily).join(' / '));
+    ok(fb().filter(b => b.classList.contains('on')).map(b => b.dataset.value).join() === 'noto-sans' && fontNow() === "'Noto Sans Telugu'" && /^Noto Sans Telugu: /.test(row().querySelector('.pref-eg').textContent),
+      'Noto Sans Telugu is chosen on a first visit, named under the buttons, and is the page\'s Telugu font (--font-te)');
+    fb()[3].click();
+    ok(Set_.get('teluguFont') === 'suranna' && JSON.parse(w.localStorage.getItem('telugu.settings.v1')).teluguFont === 'suranna' && fb()[3].classList.contains('on') && fb()[3].getAttribute('aria-checked') === 'true' && fb().filter(b => b.classList.contains('on')).length === 1,
+      'choosing Suranna stores it for every page, and the menu shows it chosen');
+    ok(fontNow() === "'Telugu Text Suranna', 'Noto Sans Telugu'", 'this page\'s --font-te follows at once: ' + fontNow());
+    ok(/^Suranna: .*hook/.test(row().querySelector('.pref-eg').textContent) && [...row().querySelectorAll('.pref-eg .te')].map(s => s.textContent).join(' ') === 'క్ర ర క',
+      'the line under the buttons names it and says what sets it apart, its Telugu in Telugu type: ' + row().querySelector('.pref-eg').textContent);
+    Set_.set('teluguFont', 'tiro');
+    ok(fb()[2].classList.contains('on') && fontNow() === "'Telugu Text Tiro', 'Noto Sans Telugu'", 'a change made elsewhere (another tab) shows here at once, and sets the font here too');
+    Set_.set('teluguFont', 'noto-sans'); ok(fontNow() === "'Noto Sans Telugu'", 'and back to the default'); }
   /* ── "Keyboard shows syllables": the second setting, a checkbox, on unless turned off ── */
   { const box = d.getElementById('pref-syl'), row = box && box.closest('.pref');
-    ok(row && row.querySelector('.pref-label').textContent === 'Keyboard' && box.closest('label.pref-check').textContent.trim() === 'Shows syllables' && d.querySelectorAll('#prefs .pref').length === 3 && d.querySelectorAll('#prefs .pref')[1] === row,
-      'the Settings menu has a second row, under "Sounds as": Keyboard ☑ Shows syllables');
+    ok(row && row.querySelector('.pref-label').textContent === 'Keyboard' && box.closest('label.pref-check').textContent.trim() === 'Shows syllables' && d.querySelectorAll('#prefs .pref').length === 4 && d.querySelectorAll('#prefs .pref')[2] === row,
+      'the Settings menu has a third row, under "Telugu font": Keyboard ☑ Shows syllables');
     ok(box.type === 'checkbox' && box.checked && w.TeluguSettings.get('syllables') === 'on' && /కా కి/.test(row.querySelector('.pref-eg').textContent) && /క్క క్ష/.test(row.querySelector('.pref-eg').textContent), 'checked by default, with an example under it (after క: కా కి …; after క్: క్క క్ష …)');
     box.click();
     ok(w.TeluguSettings.get('syllables') === 'off' && JSON.parse(w.localStorage.getItem('telugu.settings.v1')).syllables === 'off' && JSON.parse(w.localStorage.getItem('telugu.settings.v1')).notation === 'ipa', 'unchecking it stores "off" for every page, beside the notation');
@@ -133,9 +157,9 @@ ok([...d.querySelectorAll('.section')[1].querySelectorAll('a.tile')].map(a => a.
     ok(/Settings\.set\('syllables'/.test(src), 'the home page stores it as the notation is stored'); }
 
   /* ── Games: what three of the games' checkboxes start at ── */
-  { const row = d.querySelectorAll('#prefs .pref')[2], boxes = () => [...d.querySelectorAll('#prefs [data-setting]')];
+  { const row = d.querySelectorAll('#prefs .pref')[3], boxes = () => [...d.querySelectorAll('#prefs input[data-setting]')];
     ok(row.querySelector('.pref-label').textContent === 'Games' && boxes().map(b => b.closest('label').textContent.trim()).join('|') === 'Group keyboard phonetically|Highlight correct answer|Missed guesses reappear' && /A game can still change its own/.test(row.querySelector('.pref-eg').textContent),
-      'a third row, Games: the three boxes the games share, with a line saying a game can still change its own');
+      'a fourth row, Games: the three boxes the games share, with a line saying a game can still change its own');
     ok(boxes().map(b => b.dataset.setting + '=' + b.checked).join(' ') === 'groupKeyboard=false highlightCorrect=true missedAgain=true', 'they start as the games always did: grouping off, the other two on');
     boxes()[0].click(); boxes()[2].click();
     ok(w.TeluguSettings.get('groupKeyboard') === 'on' && w.TeluguSettings.get('missedAgain') === 'off' && w.TeluguSettings.get('highlightCorrect') === 'on', 'each box sets its setting for every game');
