@@ -2,7 +2,7 @@ const { SITE_DIR } = require('./config');
 // Real browser, real folders: every tile opens its page inside the home page's iframe with no script errors.
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
 const root = SITE_DIR; let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
-const mime = { '.css': 'text/css', '.js': 'text/javascript', '.html': 'text/html; charset=utf-8', '.woff2': 'font/woff2' };
+const mime = { '.css': 'text/css', '.js': 'text/javascript', '.html': 'text/html; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
 const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0])); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': mime[path.extname(f)] || 'text/plain' }); r.end(d); } }); }).listen(8779);
 (async () => {
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1200, height: 800 } });
@@ -38,6 +38,9 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
   const frameOf = async id => { await pg.evaluate(i => { location.hash = '#/' + i; }, id); await pg.waitForTimeout(250); const src = tiles.find(t => t.id === id).src; return pg.frames().find(f => f.url().endsWith('/' + src)); };
   await pg.evaluate(() => { location.hash = ''; }); await pg.waitForTimeout(150);
   const top = pg.mainFrame();
+  ok(await top.evaluate(async () => { const img = document.querySelector('.hero > .logo img'), l = document.querySelector('.hero > .logo').getBoundingClientRect(); await img.decode(); const r = img.getBoundingClientRect();
+    return img.complete && img.naturalWidth > 0 && Math.abs((r.left + r.right) / 2 - (l.left + l.right) / 2) < 1 && Math.abs((r.top + r.bottom) / 2 - (l.top + l.bottom) / 2) < 1 && r.width > l.width * .6 && r.width < l.width; }),
+    'the home page\'s logo is the app\'s mark (telusu.svg), loaded, centered on its accent square');
   ok(await css(top, 'body', 'background-color') === 'rgb(11, 12, 24)' && await css(top, 'a.tile', 'border-radius') === '2px' && await css(top, '.tiles', 'display') === 'grid', 'home page is styled by home.css on top of base.css');
   // The Material look: a tile is a card with square-ish corners and a small shadow, and no outline; under the pointer it
   // lifts a step (a lighter surface, a larger shadow) without moving, and the change keeps up with the pointer
@@ -338,6 +341,13 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     const cs = await fc.evaluate(() => { const r = id => document.getElementById(id).getBoundingClientRect(), st = document.querySelector('.c-stats').getBoundingClientRect(), h = r('home-btn'), a = r('retry-btn'), cs = getComputedStyle(document.getElementById('home-btn'));
       return document.getElementById('g-complete').classList.contains('show') && h.top > st.bottom && Math.abs(h.top - a.top) < 1 && Math.abs(h.height - a.height) < 1 && h.right < a.left && cs.backgroundColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(document.getElementById('retry-btn')).backgroundColor !== 'rgba(0, 0, 0, 0)'; });
     ok(cs, 'complete screen: Home (outlined) and Play Again (filled) side by side, one height, beneath the results');
+    ok(await fc.evaluate(async () => { const b = document.getElementById('home-btn'), i = b.querySelector('.c-home-icon'), r = i.getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(b.lastChild); const tr = t.getBoundingClientRect(), s = getComputedStyle(i);
+      const img = new Image(); img.src = '../telusu.svg'; await img.decode();
+      return Math.round(r.width) === 18 && Math.round(r.height) === 18 && r.right < tr.left && Math.abs((r.top + r.bottom) / 2 - (tr.top + tr.bottom) / 2) < 2 && /telusu\.svg/.test(s.maskImage || s.webkitMaskImage) && s.backgroundColor === getComputedStyle(b).color && img.naturalWidth > 0; }),
+      'Home: the app\'s mark (telusu.svg) to the left of the text, 18px, centered on it, drawn in the button\'s own color');
+    ok(await pg.evaluate(() => { const b = document.querySelector('.app-bar .back'), i = b.querySelector('.back-icon'), r = i.getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(b.lastChild); const tr = t.getBoundingClientRect(), s = getComputedStyle(i);
+      return Math.round(r.width) === 16 && Math.round(r.height) === 16 && r.right < tr.left && Math.abs((r.top + r.bottom) / 2 - (tr.top + tr.bottom) / 2) < 2 && /telusu\.svg/.test(s.maskImage || s.webkitMaskImage) && s.backgroundColor === getComputedStyle(b).color; }),
+      'app bar: the app\'s mark (telusu.svg) left of "Home", 16px, centered on the text, drawn in the link\'s own color');
     await fc.click('#home-btn'); await pg.waitForTimeout(300);
     ok(await pg.evaluate(() => location.hash) === '#/', 'Home goes back to the app\'s home view: ' + await pg.evaluate(() => location.hash));
     await pg.evaluate(() => { location.hash = ''; }); await pg.waitForTimeout(150); }

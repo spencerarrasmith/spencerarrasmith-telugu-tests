@@ -9,6 +9,13 @@ const U = w.TeluguUnits, S = U.sections, ALL = U.tiles;        // the home page 
 const src = fs.readFileSync(dir + 'index.html', 'utf8');
 ok(/<script src="units\.js"><\/script>/.test(src) && !/\bsrc: ['"]/.test(src) && !/soon: true/.test(src), 'index.html holds no tile list of its own (it loads units.js)');
 ok(/<link rel="stylesheet" href="home\.css">/.test(src) && !/<style/.test(src) && !/fonts\.googleapis/.test(src), 'index.html links home.css: no inline <style>, no font link of its own');
+{ const logo = d.querySelector('.hero > .logo'), img = logo && logo.querySelector('img');
+  ok(img && img.getAttribute('src') === 'telusu.svg' && img.getAttribute('alt') === '' && logo.children.length === 1 && logo.textContent === '' && fs.existsSync(dir + 'telusu.svg'),
+    'the logo is the app\'s mark, telusu.svg (an image with no alt text: the title beside it says what it is)');
+  ok(/<svg[\s\S]*viewBox=/.test(fs.readFileSync(dir + 'telusu.svg', 'utf8')), 'telusu.svg is an SVG with a viewBox, so it scales to any size'); }
+{ const b = d.querySelector('.app-bar > a.back'), i = b && b.firstElementChild;
+  ok(b && b.getAttribute('href') === '#/' && b.children.length === 1 && i.classList.contains('back-icon') && i.getAttribute('aria-hidden') === 'true' && i.textContent === '' && b.textContent === 'Home',
+    'the app bar\'s Home link starts with the app\'s mark (an empty span.back-icon, hidden from screen readers), then the word Home'); }
 ok(S.map(s => s.title).join(' · ') === 'Reference · Training · Alphabet · Grammar · Vocabulary · Advanced Grammar', 'section order (Reference first, then Training, above Alphabet)');
 ok(S.map(s => s.tiles.length).join(',') === '8,4,4,8,12,8' && ALL.length === 44, 'tile counts 8/4/4/8/12/8 = 44');
 ok(new Set(ALL.map(t => t.id)).size === ALL.length, 'tile ids unique');

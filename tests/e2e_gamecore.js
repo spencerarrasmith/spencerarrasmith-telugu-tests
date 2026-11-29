@@ -80,6 +80,8 @@ const page = () => { const w = new JSDOM(PAGE, { runScripts: 'dangerously', url:
   const acts = $('g-complete').querySelector('.c-actions');
   ok(acts && acts.previousElementSibling.classList.contains('c-stats') && [...acts.children].map(b => b.id + ':' + b.textContent).join('|') === 'home-btn:Home|retry-btn:Play Again' && [...acts.children].every(b => b.tagName === 'BUTTON' && b.type === 'button') && $('home-btn').classList.contains('c-home'),
     'beneath the results, two buttons: Home (the quiet one), then Play Again (where it goes is checked in a real browser, e2e_browser)');
+  ok($('home-btn').firstElementChild && $('home-btn').firstElementChild.classList.contains('c-home-icon') && $('home-btn').firstElementChild.getAttribute('aria-hidden') === 'true' && $('home-btn').firstElementChild.textContent === '',
+    'Home carries the app\'s mark to the left of its text (an empty span the stylesheet draws; hidden from screen readers)');
   const saved = JSON.parse(w.localStorage.getItem('telugu.progress.v1')), run = P.runs('demo')[0];
   ok(P.runs('demo').length === 1 && run.n === 3 && run.ok === 3 && run.tries === 6 && run.end === 'done' && !('dir' in run) && run.t <= Date.now() && !('done' in saved) && !('isComplete' in P),
     'the session is recorded for the Profile page (3 cards, 3 correct, 6 answers, finished); nothing is marked "complete"');

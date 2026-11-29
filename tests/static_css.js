@@ -87,11 +87,11 @@ ok(!/cat-toggle|g-controls/.test(game), 'game.css has no dead controls-bar rules
         .forEach(s => { if (!SLOWER.includes(f + ' ' + sel)) slow.push(f + ' ' + sel + ' { ' + s + ' }'); }); }); });
   ok(slow.length === 0, 'every hover and press change takes --quick, so a highlight keeps up with the pointer (but ' + SLOWER.join(', ') + ')' + (slow.length ? ' → ' + slow.join(' | ') : ''));
   // The Telugu font: every Telugu font-family in the app is var(--font-te), but where the app's own look is kept (the
-  // home page's title and logo, the tile icons on Home, "Coming soon", and Profile) and in the Lookalike Builder, which has its own picker
-  const KEEP = ['home.css .logo', 'home.css .flip-face.te', 'home.css .tile-icon', 'shell.css .unit-icon', 'profile.html .pf-icon'];
+  // home page's title, the tile icons on Home, "Coming soon", and Profile) and in the Lookalike Builder, which has its own picker
+  const KEEP = ['home.css .flip-face.te', 'home.css .tile-icon', 'shell.css .unit-icon', 'profile.html .pf-icon'];
   const direct = [], kept = []; files.filter(f => f !== 'base.css' && f !== 'training/02_lookalike-builder.html').forEach(f => { const css = /\.css$/.test(f) ? read(f) : (read(f).match(/<style>([\s\S]*?)<\/style>/) || [, ''])[1];
     rules(css).forEach((p, sel) => { const ff = p.get('font-family') || ''; if (/Noto Sans Telugu|Noto Serif Telugu|Tiro Telugu|Suranna/.test(ff)) (KEEP.includes(f + ' ' + sel) ? kept : direct).push(f + ' ' + sel); }); });
-  ok(direct.length === 0 && kept.sort().join() === KEEP.slice().sort().join(), 'Telugu text is set in var(--font-te) (the Telugu font setting) everywhere but the title, the logo, and the tile icons: ' + kept.length + ' kept' + (direct.length ? ' → still named: ' + direct.join(' | ') : ''));
+  ok(direct.length === 0 && kept.sort().join() === KEEP.slice().sort().join(), 'Telugu text is set in var(--font-te) (the Telugu font setting) everywhere but the title and the tile icons (the logo is the app\'s mark, telusu.svg): ' + kept.length + ' kept' + (direct.length ? ' → still named: ' + direct.join(' | ') : ''));
   const uses = files.filter(f => /var\(--font-te\)/.test(read(f)));
   ok(rules(base).get(':root').get('--font-te') === "'Noto Sans Telugu'" && uses.length >= 10, '--font-te is Noto Sans Telugu until settings.js sets it (' + uses.length + ' pages and stylesheets use it)');
 })();
