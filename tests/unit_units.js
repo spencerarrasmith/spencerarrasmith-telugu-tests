@@ -5,17 +5,17 @@ const U = require(path.join(SITE_DIR, 'units.js'));
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 
 ok(U.sections.map(s => s.title).join(' · ') === 'Reference · Training · Alphabet · Grammar · Vocabulary · Advanced Grammar', 'six sections: Reference first, then Training, above Alphabet');
-ok(U.sections.map(s => s.tiles.length).join() === '8,4,4,8,12,8' && U.tiles.length === 44, 'tile counts 8/4/4/8/12/8 = 44');
-ok(!('featured' in U) && U.all === U.tiles && U.all.length === 44 && U.sections[1].tiles[0].id === 'review', 'Review is a tile like any other, the first in Training: nothing is pinned above the sections any more');
+ok(U.sections.map(s => s.tiles.length).join() === '9,4,4,8,12,8' && U.tiles.length === 45, 'tile counts 9/4/4/8/12/8 = 45');
+ok(!('featured' in U) && U.all === U.tiles && U.all.length === 45 && U.sections[1].tiles[0].id === 'review', 'Review is a tile like any other, the first in Training: nothing is pinned above the sections any more');
 // pages that are not tiles (reached from the top right of the home page), and the games whose sessions the Profile page charts
 ok(JSON.stringify(U.pages) === '[{"id":"profile","title":"Profile","src":"profile.html"}]' && fs.existsSync(path.join(SITE_DIR, 'profile.html')) && !U.all.some(t => U.pages.some(p => p.id === t.id || p.src === t.src)), 'pages: Profile, with its own id and file, and not among the tiles');
 const charted = U.all.filter(t => t.stats).map(t => t.id), onCore = U.all.filter(t => !t.soon && /<script src="[^"]*game-core\.js">/.test(fs.readFileSync(path.join(SITE_DIR, t.src), 'utf8'))).map(t => t.id);
-ok(charted.join() === 'phonemes,diacritics,conjuncts,words' && U.all.every(t => t.stats === undefined || t.stats === true), 'stats: true marks the four games the Profile page charts: Phonemes, Diacritics, Conjuncts, Words');
+ok(charted.join() === 'phonemes,diacritics,conjuncts,words,grammar-pronouns' && U.all.every(t => t.stats === undefined || t.stats === true), 'stats: true marks the five games the Profile page charts: Phonemes, Diacritics, Conjuncts, Words, Pronouns');
 // A game is recorded exactly when it is charted: every page built on game-core.js either has `stats` on its tile or tells the core to keep no record
 const keepsNone = id => /GameCore\.create\(\{[^]*?\n\s*record:\s*false,/.test(fs.readFileSync(path.join(SITE_DIR, U.get(id).src), 'utf8'));
-ok(onCore.join() === 'lookalikes,phonemes,diacritics,conjuncts,words' && onCore.every(id => charted.includes(id) !== keepsNone(id)) && keepsNone('lookalikes'),
-  'the five games are built on game-core.js; the four charted ones are recorded, and Lookalikes (a training tool) asks for no record: record: false');
-ok(new Set(U.all.map(t => t.id)).size === 44 && new Set(U.all.map(t => t.src)).size === 44, 'ids and page paths are unique');
+ok(onCore.join() === 'lookalikes,phonemes,diacritics,conjuncts,words,grammar-pronouns' && onCore.every(id => charted.includes(id) !== keepsNone(id)) && keepsNone('lookalikes'),
+  'the six games are built on game-core.js; the five charted ones are recorded, and Lookalikes (a training tool) asks for no record: record: false');
+ok(new Set(U.all.map(t => t.id)).size === 45 && new Set(U.all.map(t => t.src)).size === 45, 'ids and page paths are unique');
 ok(U.all.every(t => t.id && t.icon && t.title && t.desc && t.src && /^[a-z0-9-]+$/.test(t.id)), 'every tile has id, icon, title, desc, and src');
 ok(U.all.every(t => fs.existsSync(path.join(SITE_DIR, t.src))), 'every src is a file');
 const soon = U.tiles.filter(t => t.soon);
@@ -24,10 +24,18 @@ ok(U.sections[1].title === 'Training' && U.sections[1].tiles.map(t => t.id + ' '
   && U.sectionOf('lookalikes').title === 'Training' && U.sectionOf('review').title === 'Training' && !U.get('lookalikes').stats && !U.get('lookalike-builder').stats && !U.get('review').stats && !U.get('keyboard').stats && !U.get('keyboard').review
   && !fs.existsSync(path.join(SITE_DIR, 'review.html')) && !/[.!?]$/.test(U.get('review').desc),
   'Training: Review, Lookalike Builder, Lookalikes, Telugu Keyboard, in training/, numbered from 01; none is charted on the Profile page');
-// Reference: Bookish Telugu (the letters out of use, and Sanskrit loanwords) after Sound Charts; the placeholders after it renumbered
-ok(U.sections[0].tiles.map(t => t.id + ' ' + t.src).join() === 'links reference/00_external.html,rosetta reference/01_rosetta.html,signs-conjuncts reference/02_signs-conjuncts.html,sound-charts reference/03_sound-charts.html,bookish reference/04_bookish.html,reference-idioms reference/05_idioms.html,reference-dictionary reference/06_dictionary.html,reference-verbs reference/07_verbs.html'
-  && !U.get('bookish').soon && !U.get('bookish').stats && U.get('bookish').title === 'Bookish Telugu' && ['04_idioms', '05_dictionary', '06_verbs'].every(f => !fs.existsSync(path.join(SITE_DIR, 'reference', f + '.html'))),
-  'Reference: External Links, Rosetta Stone, Signs & Conjuncts, Sound Charts, Bookish Telugu, then the three placeholders, renumbered 05 to 07');
+// Reference: Bookish Telugu (the letters out of use, and Sanskrit loanwords) after Sound Charts, then Cases & Declension; the placeholders after them renumbered
+ok(U.sections[0].tiles.map(t => t.id + ' ' + t.src).join() === 'links reference/00_external.html,rosetta reference/01_rosetta.html,signs-conjuncts reference/02_signs-conjuncts.html,sound-charts reference/03_sound-charts.html,bookish reference/04_bookish.html,cases reference/05_cases.html,reference-idioms reference/06_idioms.html,reference-dictionary reference/07_dictionary.html,reference-verbs reference/08_verbs.html'
+  && !U.get('bookish').soon && !U.get('bookish').stats && U.get('bookish').title === 'Bookish Telugu' && !U.get('cases').soon && !U.get('cases').stats && U.get('cases').title === 'Cases & Declension'
+  && ['04_idioms', '05_dictionary', '06_verbs', '05_idioms', '06_dictionary', '07_verbs'].every(f => !fs.existsSync(path.join(SITE_DIR, 'reference', f + '.html'))),
+  'Reference: External Links, Rosetta Stone, Signs & Conjuncts, Sound Charts, Bookish Telugu, Cases & Declension, then the three placeholders, renumbered 06 to 08');
+// Grammar: Pronouns first (a built game, charted), then Declension (still a placeholder: the tile once called Case Endings, its id kept so saved progress stays), Sentence Skeleton, Nouns
+ok(U.sections[3].title === 'Grammar' && U.sections[3].tiles.slice(0, 4).map(t => t.id + ' ' + t.src).join() === 'grammar-pronouns grammar/01_pronouns.html,grammar-cases grammar/02_declension.html,grammar-sentence grammar/03_sentence.html,grammar-nouns grammar/04_nouns.html'
+  && !U.get('grammar-pronouns').soon && U.get('grammar-pronouns').stats === true && U.get('grammar-pronouns').icon === 'నేను' && U.label('grammar-pronouns') === 'Pronouns'
+  && U.get('grammar-cases').title === 'Declension' && !!U.get('grammar-cases').soon && /verb/.test(U.get('grammar-cases').soon.practice)
+  && ['01_sentence', '02_nouns', '03_cases', '04_pronouns'].every(f => !fs.existsSync(path.join(SITE_DIR, 'grammar', f + '.html')))
+  && fs.readdirSync(path.join(SITE_DIR, 'grammar')).filter(f => !/\.html$/.test(f)).join() === 'pronouns-data.js',
+  'Grammar: Pronouns (a charted game), then Declension (a placeholder, keeping the id grammar-cases), Sentence Skeleton, Nouns; the old file names gone, and nothing else in its folder but the pronoun table');
 ok(U.sections[2].title === 'Alphabet' && U.sections[2].tiles.map(t => t.id).join() === 'phonemes,diacritics,conjuncts,words' && ['spelling', 'writing', 'alphabet-chart'].every(id => !U.get(id))
   && fs.readdirSync(path.join(SITE_DIR, 'alphabet')).sort().join() === '01_phonemes.html,02_diacritics.html,03_conjuncts.html,04_words.html,words-data.js',
   'Alphabet: Phonemes, Diacritics, Conjuncts, Words, and nothing else in its folder but the word list');
@@ -40,8 +48,8 @@ ok(!U.get('words').soon && U.get('words').stats === true && U.get('words').src =
 const fileNo = t => +path.basename(t.src).slice(0, 2);
 ok(U.sections.every(sec => sec.tiles.every((t, i) => /^\d\d_/.test(path.basename(t.src)) && (i === 0 || fileNo(t) === fileNo(sec.tiles[i - 1]) + 1))),
   'in every section the file numbers follow the tile order, with none skipped (a removed page renumbers the ones after it)');
-ok(soon.length === 31 && soon.every(t => ['learn', 'practice', 'fits'].every(k => typeof t.soon[k] === 'string' && t.soon[k].length > 10)), '31 placeholders, each with its three lines (learn, practice, fits)');
-ok(U.tiles.filter(t => !t.soon).map(t => t.id).join() === 'links,rosetta,signs-conjuncts,sound-charts,bookish,review,lookalike-builder,lookalikes,keyboard,phonemes,diacritics,conjuncts,words', 'the 13 built pages carry no `soon` block');
+ok(soon.length === 30 && soon.every(t => ['learn', 'practice', 'fits'].every(k => typeof t.soon[k] === 'string' && t.soon[k].length > 10)), '30 placeholders, each with its three lines (learn, practice, fits)');
+ok(U.tiles.filter(t => !t.soon).map(t => t.id).join() === 'links,rosetta,signs-conjuncts,sound-charts,bookish,cases,review,lookalike-builder,lookalikes,keyboard,phonemes,diacritics,conjuncts,words,grammar-pronouns', 'the 15 built pages carry no `soon` block');
 ok(!soon.some(t => /once progress tracking exists/.test(JSON.stringify(t.soon))), 'no placeholder still talks about progress tracking as future work');
 
 // lookups
@@ -67,7 +75,7 @@ ok(/\{sound\} → Telugu/.test(U.get('phonemes').review['phonemes-reverse']) && 
   ok(titled('Signs & Conjuncts') && titled('Tap or Flap') && titled('Non-sibilant Fricative') && !titled('Signs & conjuncts') && !titled('Sound charts') && !titled('of Mice'), 'the title-case check itself: "Signs & Conjuncts" passes, "Sound charts" does not');
   const names = [...U.sections.map(s => s.title), ...U.all.map(t => t.title), ...U.pages.map(p => p.title)];
   const low = names.filter(t => !titled(t));
-  ok(names.length === 6 + 44 + 1 && low.length === 0, 'every section, tile, and page name in units.js is in title case ' + low.join(' | '));
+  ok(names.length === 6 + 45 + 1 && low.length === 0, 'every section, tile, and page name in units.js is in title case ' + low.join(' | '));
   ok(['Signs & Conjuncts', 'Sound Charts', 'Idioms & Proverbs', 'Nouns: Gender & Number', 'Post Office · Phone · Bank', 'Voice & Causatives', 'At Home'].every(t => U.all.some(x => x.title === t)), 'among them: Signs & Conjuncts, Sound Charts, Post Office · Phone · Bank …');
   // each tile's page is titled as its tile is (a lesson or placeholder adds "· Telugu Suite")
   const unesc = t => t.replace(/&amp;/g, '&');
@@ -90,7 +98,7 @@ const reviewIds = U.all.flatMap(t => Object.keys(t.review || {}));
 ok(U.all.every(t => Object.keys(t.review || {}).every(g => g === t.id || g.startsWith(t.id + '-'))), 'every `review` id belongs to the tile it sits on: ' + reviewIds.join(' '));
 
 // the ids the built games actually record misses under all have a name here
-const games = { 'alphabet/01_phonemes.html': ['phonemes', 'phonemes-reverse'], 'alphabet/02_diacritics.html': ['diacritics', 'diacritics-reverse'], 'alphabet/03_conjuncts.html': ['conjuncts', 'conjuncts-reverse'], 'training/03_lookalikes.html': ['lookalikes'] };
+const games = { 'alphabet/01_phonemes.html': ['phonemes', 'phonemes-reverse'], 'alphabet/02_diacritics.html': ['diacritics', 'diacritics-reverse'], 'alphabet/03_conjuncts.html': ['conjuncts', 'conjuncts-reverse'], 'training/03_lookalikes.html': ['lookalikes'], 'grammar/01_pronouns.html': ['grammar-pronouns'] };
 ok(Object.entries(games).every(([f, ids]) => { const s = fs.readFileSync(path.join(SITE_DIR, f), 'utf8'); const g = (s.match(/const GAME\s*=\s*'([^']+)'/) || [])[1];
   return ids[0] === g && ids.every(id => U.get(id) || reviewIds.includes(id)) && (ids.length === 1 || /GAME \+ '-reverse'/.test(s)); }), 'each game\'s miss ids (GAME, GAME-reverse) are tiles or `review` names');
 

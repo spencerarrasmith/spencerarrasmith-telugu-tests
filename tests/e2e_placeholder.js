@@ -1,5 +1,5 @@
 const { SITE_DIR } = require('./config');
-// The 31 "Coming soon" pages: each is a few lines that hand its tile id to LessonShell.placeholder(),
+// The 30 "Coming soon" pages: each is a few lines that hand its tile id to LessonShell.placeholder(),
 // which draws the page from units.js. So a tile and its placeholder can't say different things.
 const { JSDOM } = require('jsdom'); const fs = require('fs'), path = require('path');
 const dir = SITE_DIR + '/';
@@ -24,7 +24,7 @@ soon.forEach(t => { const s = fs.readFileSync(dir + t.src, 'utf8');
   if (!new RegExp("LessonShell\\.placeholder\\('" + t.id + "'\\)").test(s) || !/<script src="\.\.\/units\.js"><\/script>\s*<script src="\.\.\/lesson-shell\.js"><\/script>/.test(s)) bad.call.push(t.id);
   if (/<style|:root|fonts\.googleapis|What you'll learn/.test(s)) bad.own.push(t.id);
 });
-ok(soon.length === 31 && bad.small.length === 0, '31 placeholder pages, each under 20 lines ' + bad.small);
+ok(soon.length === 30 && bad.small.length === 0, '30 placeholder pages, each under 20 lines ' + bad.small);
 ok(bad.head.length === 0, 'each has viewport-fit, its own <title> and links shell.css ' + bad.head);
 ok(bad.call.length === 0, 'each loads units.js + lesson-shell.js and calls LessonShell.placeholder with its own tile id ' + bad.call);
 ok(bad.own.length === 0, 'none carries styles, color tokens, fonts, or text of its own ' + bad.own);
@@ -36,15 +36,15 @@ soon.forEach(t => { const { d, errs } = load(t.src); const txt = s => (d.querySe
   const want = `What you'll learn=${t.soon.learn}|How you'll practice=${t.soon.practice}|Where it fits=${t.soon.fits}`;
   if (errs.length || txt('h1') !== t.title || txt('.eyebrow') !== U.sectionOf(t.id).title || txt('.unit-icon') !== t.icon || txt('.lead') !== t.desc || txt('.pill.soon') !== 'Coming soon' || facts !== want || d.title !== t.title + ' · Telugu Suite') wrong.push(t.id + (errs[0] ? ' (' + errs[0] + ')' : ''));
 });
-ok(wrong.length === 0, 'all 31 render section, icon, title, "Coming soon", description, and the three lines from units.js ' + wrong.join(', '));
+ok(wrong.length === 0, 'all 30 render section, icon, title, "Coming soon", description, and the three lines from units.js ' + wrong.join(', '));
 
 // one in detail
 const { w, d } = load('vocabulary/01_greetings.html');
 ok(d.querySelector('.shell > .shell-head .eyebrow').textContent === 'Vocabulary' && d.querySelector('.shell > .shell-body .facts').children.length === 3, 'the page uses the lesson frame (shell head + scrolling body)');
 ok(!d.querySelector('.stepper') && !d.querySelector('.shell-foot') && !d.querySelector('#ls-done'), 'no Learn/Practice steps, footer, or "Completed" pill on a placeholder');
 ok(d.querySelector('.unit-icon').getAttribute('aria-hidden') === 'true', 'the icon is decorative');
-ok(load('reference/05_idioms.html').d.querySelector('.eyebrow').textContent === 'Reference', 'Reference placeholders carry the section\'s own name, read from units.js');
-ok(load('grammar/02_nouns.html').d.querySelector('h1').innerHTML === 'Nouns: Gender &amp; Number', 'text is escaped, not injected as HTML');
+ok(load('reference/06_idioms.html').d.querySelector('.eyebrow').textContent === 'Reference', 'Reference placeholders carry the section\'s own name, read from units.js');
+ok(load('grammar/04_nouns.html').d.querySelector('h1').innerHTML === 'Nouns: Gender &amp; Number', 'text is escaped, not injected as HTML');
 
 // the API
 const L = w.LessonShell;
