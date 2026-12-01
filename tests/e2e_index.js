@@ -17,11 +17,11 @@ ok(/<link rel="stylesheet" href="home\.css">/.test(src) && !/<style/.test(src) &
   ok(b && b.getAttribute('href') === '#/' && b.children.length === 1 && i.classList.contains('back-icon') && i.getAttribute('aria-hidden') === 'true' && i.textContent === '' && b.textContent === 'Home',
     'the app bar\'s Home link starts with the app\'s mark (an empty span.back-icon, hidden from screen readers), then the word Home'); }
 ok(S.map(s => s.title).join(' · ') === 'Reference · Training · Alphabet · Grammar · Vocabulary · Advanced Grammar', 'section order (Reference first, then Training, above Alphabet)');
-ok(S.map(s => s.tiles.length).join(',') === '9,4,4,8,12,8' && ALL.length === 45, 'tile counts 9/4/4/8/12/8 = 45');
+ok(S.map(s => s.tiles.length).join(',') === '9,4,4,9,12,8' && ALL.length === 46, 'tile counts 9/4/4/9/12/8 = 46');
 ok(new Set(ALL.map(t => t.id)).size === ALL.length, 'tile ids unique');
 ok(ALL.every(t => fs.existsSync(dir + t.src)), 'every src file exists');
 ok(new Set(ALL.map(t => t.src)).size === ALL.length, 'every src is distinct');
-ok(ALL.filter(t => !t.soon).map(t => t.id).join() === 'links,rosetta,signs-conjuncts,sound-charts,bookish,cases,review,lookalike-builder,lookalikes,keyboard,phonemes,diacritics,conjuncts,words,grammar-pronouns', 'only the 15 built pages are live');
+ok(ALL.filter(t => !t.soon).map(t => t.id).join() === 'links,rosetta,signs-conjuncts,sound-charts,bookish,cases,review,lookalike-builder,lookalikes,keyboard,phonemes,diacritics,conjuncts,words,grammar-cases,grammar-pronouns', 'only the 16 built pages are live');
 const FOLDERS = ['reference', 'training', 'alphabet', 'grammar', 'vocabulary', 'advanced-grammar'];
 // a folder's numbering starts at 01, or at 00 when it opens with a page that is not a unit (the external links)
 ok(S.every((s, i) => { const first = +s.tiles[0].src.split('/')[1].slice(0, 2); return first <= 1 && s.tiles.every((t, j) => t.src === FOLDERS[i] + '/' + String(j + first).padStart(2, '0') + '_' + t.src.split('_').slice(1).join('_') && /^[a-z0-9-]+\.html$/.test(t.src.split('_').slice(1).join('_'))); }), 'every tile lives in its section folder, numbered in tile order (NN_name.html)');
@@ -36,12 +36,12 @@ ok(d.querySelectorAll('.section-count').length === 0 && !/\d+ of \d+ ready/.test
     'each heading holds one button that is the whole line: the section\'s name, then the arrow (the heading stays a heading for a screen reader)');
   ok(heads.map(h => h.querySelector('.section-title').textContent).join(' · ') === 'Reference · Training · Alphabet · Grammar · Vocabulary · Advanced Grammar' && heads.every(h => b(h).querySelector('.section-name').textContent === h.closest('.section').dataset.section),
     'the heading still reads as the section\'s name, and nothing else'); }
-ok(d.querySelectorAll('a.tile').length === 45 && d.querySelectorAll('a.tile.soon').length === 30 && d.querySelectorAll('.tile-badge').length === 30 && d.querySelectorAll('#sections a.tile').length === 45 && !d.getElementById('featured') && !d.querySelector('.featured, .tile.review'),
-  '45 tiles, all inside the sections (no strip above them), 30 marked Soon');
+ok(d.querySelectorAll('a.tile').length === 46 && d.querySelectorAll('a.tile.soon').length === 30 && d.querySelectorAll('.tile-badge').length === 30 && d.querySelectorAll('#sections a.tile').length === 46 && !d.getElementById('featured') && !d.querySelector('.featured, .tile.review'),
+  '46 tiles, all inside the sections (no strip above them), 30 marked Soon');
 // a tile: its icon and its title together on one line (.tile-head), its description under them
 { const all = [...d.querySelectorAll('#sections a.tile')], kids = t => [...t.children].map(e => e.className).join();
   const bad = all.filter(t => !/^tile-head,tile-desc(,tile-badge)?$/.test(kids(t)) || [...t.querySelector('.tile-head').children].map(e => e.className).join() !== 'tile-icon,tile-title' || t.querySelector('.tile-icon').getAttribute('aria-hidden') !== 'true');
-  ok(all.length === 45 && bad.length === 0, 'every tile is a head (icon, then title) followed by its description, then a badge if it has one ' + bad.map(t => t.getAttribute('href')).join(' '));
+  ok(all.length === 46 && bad.length === 0, 'every tile is a head (icon, then title) followed by its description, then a badge if it has one ' + bad.map(t => t.getAttribute('href')).join(' '));
   const t = d.querySelector('a.tile[href="#/signs-conjuncts"]');
   ok(t.querySelector('.tile-head .tile-title').textContent === 'Signs & Conjuncts' && t.querySelector('.tile-head + .tile-desc').textContent === ALL.find(x => x.id === 'signs-conjuncts').desc && t.querySelector('.tile-icon').textContent === ALL.find(x => x.id === 'signs-conjuncts').icon,
     'a tile shows its icon, title, and description from units.js: ' + t.querySelector('.tile-title').textContent);
@@ -128,7 +128,7 @@ ok([...d.querySelectorAll('.section')[1].querySelectorAll('a.tile')].map(a => a.
   seg()[1].click();
   ok(on() === 'iso' && seg()[1].getAttribute('aria-checked') === 'true' && d.getElementById('pref-eg').textContent === 'క is written ka', 'choosing ISO selects it; the example becomes "క is written ka"');
   ok(JSON.parse(w.localStorage.getItem('telugu.settings.v1')).notation === 'iso' && w.TeluguSettings.get('notation') === 'iso', 'the choice is saved for every other page');
-  ok(d.querySelectorAll('a.tile').length === 45 && rvBadge() === '3 to revisit', 'the tiles are untouched by the change');
+  ok(d.querySelectorAll('a.tile').length === 46 && rvBadge() === '3 to revisit', 'the tiles are untouched by the change');
   seg()[1].click(); ok(on() === 'iso', 'choosing the selected option again changes nothing');
   w.TeluguSettings.set('notation', 'ipa'); ok(on() === 'ipa' && d.getElementById('pref-eg').textContent === 'క is written /k/', 'a change made elsewhere (another tab) shows here at once');
   ok(!/telugu-data\.js/.test(src) && /data-setting="notation"/.test(src) && /Settings\.set\(b\.dataset\.setting, b\.dataset\.value\)/.test(src), 'the home page only stores the choice; it loads no letter data');
@@ -188,7 +188,7 @@ ok([...d.querySelectorAll('.section')[1].querySelectorAll('a.tile')].map(a => a.
     ok(sec('Alphabet').querySelector('.section-title').textContent === 'Alphabet' && !sec('Alphabet').querySelector('.section-count') && !!sec('Alphabet').querySelector('.section-head .section-toggle'), 'the heading line stays: its name and its arrow');
     ok(S.filter(s => s.title !== 'Alphabet').every(s => !tiles(s.title).hidden && btn(s.title).getAttribute('aria-expanded') === 'true'), 'the other sections are not touched');
     ok(stored(w).join() === 'Alphabet', 'the folded section is remembered in this browser');
-    ok(d.querySelectorAll('a.tile').length === 45 && tiles('Alphabet').querySelectorAll('a.tile').length === 4, 'its tiles are still there, only hidden');
+    ok(d.querySelectorAll('a.tile').length === 46 && tiles('Alphabet').querySelectorAll('a.tile').length === 4, 'its tiles are still there, only hidden');
     w.location.hash = '#/rosetta'; await wait(); w.location.hash = '#/'; await wait();
     ok(tiles('Alphabet').hidden && btn('Alphabet').getAttribute('aria-expanded') === 'false' && !tiles('Reference').hidden, 'it is still folded after opening a page and coming back');
     P.miss({ game: 'diacritics', key: 'కీ', ask: 'telugu', syllable: true });

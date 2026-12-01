@@ -17,15 +17,15 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     window.setInterval = (fn, ms, ...rest) => { if (ms === 5000) { window.__titleFlip = fn; return 0; } return real(fn, ms, ...rest); }; });
   await pg.goto('http://localhost:8779/index.html'); await pg.waitForTimeout(300);
   const tiles = await pg.evaluate(() => TeluguUnits.all.map(t => ({ id: t.id, src: t.src, title: t.title, soon: !!t.soon })));
-  ok(tiles.length === 45, tiles.length + ' tiles');
+  ok(tiles.length === 46, tiles.length + ' tiles');
   let opened = 0, titled = 0;
   for (const t of tiles) {
     await pg.evaluate(id => { location.hash = '#/' + id; }, t.id); let fr; for (let i = 0; i < 40 && !fr; i++) { await pg.waitForTimeout(50); fr = pg.frames().find(f => f.url().endsWith('/' + t.src)); }
     if (!fr) console.log('   not loaded:', t.id, t.src, pg.frames().map(f => f.url()).join(' '));
     if (fr) { opened++; await fr.waitForLoadState('load').catch(() => {}); if (await fr.title()) titled++; else console.log('   no title:', t.src); }
   }
-  ok(opened === 45, 'every tile loads its page in the iframe at the right path: ' + opened + '/45');
-  ok(titled === 45, 'every loaded page has a title');
+  ok(opened === 46, 'every tile loads its page in the iframe at the right path: ' + opened + '/46');
+  ok(titled === 46, 'every loaded page has a title');
   // the live pages actually initialize (their shared scripts were found)
   const live = { 'alphabet/01_phonemes.html': 'TeluguData', 'alphabet/02_diacritics.html': 'TeluguData', 'alphabet/03_conjuncts.html': 'TeluguData', 'alphabet/04_words.html': 'TeluguWords', 'training/02_lookalike-builder.html': 'LookalikeData', 'training/03_lookalikes.html': 'LookalikeData', 'reference/01_rosetta.html': 'RosettaData', 'reference/02_signs-conjuncts.html': 'SignsConjunctsData', 'reference/03_sound-charts.html': 'SoundChartsData' };
   for (const [src, g] of Object.entries(live)) {
@@ -79,7 +79,7 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     return { bad, n: document.querySelectorAll('#sections a.tile').length, heights: [...new Set([...document.querySelectorAll('#sections a.tile')].map(t => Math.round(x(t).height)))].sort((a, b) => a - b), icon: Math.round(x(first.querySelector('.tile-icon')).width), sideways: document.documentElement.scrollWidth > innerWidth, row: Math.round(fx.width) }; });
   await pg.evaluate(() => { for (let i = 0; i < 12; i++) TeluguProgress.miss({ game: 'phonemes', key: 'k' + i, prompt: 'p', answer: 'a' }); }); await pg.waitForTimeout(200);
   let tk = await tileLook(pg);
-  ok(tk.n === 45 && tk.bad.length === 0 && tk.icon === 44 && !tk.sideways, 'Home: on every tile the title is on the icon\'s line, centered on it, and the description runs under the two; no title reaches its badge ("Soon", or Review\'s "12 to revisit") ' + tk.bad.join(' | '));
+  ok(tk.n === 46 && tk.bad.length === 0 && tk.icon === 44 && !tk.sideways, 'Home: on every tile the title is on the icon\'s line, centered on it, and the description runs under the two; no title reaches its badge ("Soon", or Review\'s "12 to revisit") ' + tk.bad.join(' | '));
   // (how tall a tile is depends on where its description wraps, which differs by a line from one machine's text rendering to another's: only a loose range is checked)
   ok(tk.heights[0] >= 110 && tk.heights.at(-1) <= 170, 'Home: the tiles are shorter for it (' + tk.heights.join(', ') + 'px): an icon-and-title line and a few lines of description');
   {
@@ -87,7 +87,7 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     await ph.goto('http://localhost:8779/index.html'); await ph.waitForTimeout(500);
     await ph.evaluate(() => { for (let i = 0; i < 12; i++) TeluguProgress.miss({ game: 'phonemes', key: 'k' + i, prompt: 'p', answer: 'a' }); }); await ph.waitForTimeout(200);
     const pk = await tileLook(ph);
-    ok(pk.n === 45 && pk.bad.length === 0 && pk.icon === 40 && !pk.sideways && pk.row === 358 && pk.heights[0] >= 60 && pk.heights.at(-1) <= 125, 'Home on a phone (390px): each tile is one compact row, the icon at the left with the title and description beside it, clear of the badge (' + pk.heights.join(', ') + 'px) ' + pk.bad.join(' | '));
+    ok(pk.n === 46 && pk.bad.length === 0 && pk.icon === 40 && !pk.sideways && pk.row === 358 && pk.heights[0] >= 60 && pk.heights.at(-1) <= 125, 'Home on a phone (390px): each tile is one compact row, the icon at the left with the title and description beside it, clear of the badge (' + pk.heights.join(', ') + 'px) ' + pk.bad.join(' | '));
     await ph.evaluate(() => TeluguProgress.clearMisses()); await ph.close();
   }
   await pg.evaluate(() => TeluguProgress.clearMisses()); await pg.waitForTimeout(200);
@@ -438,12 +438,12 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
   const pf = pg.frames().find(f => f.url().endsWith('/profile.html'));
   ok(await pg.evaluate(() => location.hash === '#/profile' && !document.getElementById('app').hidden && document.getElementById('app-title').textContent === 'Profile') && !!pf, 'the Profile button opens the Profile page in the app view');
   ok(await pf.evaluate(() => { const x = e => e.getBoundingClientRect(), cards = [...document.querySelectorAll('.pf-card')], svg = document.querySelector('[data-chart="phonemes"] svg'), host = svg.parentElement;
-    return cards.length === 5 && cards.map(c => c.dataset.game).join() === 'phonemes,diacritics,conjuncts,words,grammar-pronouns' && document.getElementById('stat').textContent === '5 sessions'
+    return cards.length === 6 && cards.map(c => c.dataset.game).join() === 'phonemes,diacritics,conjuncts,words,grammar-cases,grammar-pronouns' && document.getElementById('stat').textContent === '5 sessions'
       && Math.abs(x(svg).width - x(host).width) < 1 && x(svg).height > 200 && svg.querySelectorAll('path.line').length === 2 && svg.querySelectorAll('circle.dot.early').length === 2
       && getComputedStyle(svg.querySelectorAll('path.line')[0]).stroke !== getComputedStyle(svg.querySelectorAll('path.line')[1]).stroke && getComputedStyle(svg.querySelector('path.line')).strokeWidth === '2px'
       && getComputedStyle(svg.querySelector('circle.dot.early')).fill === getComputedStyle(document.querySelector('.pf-card')).backgroundColor
-      && document.querySelectorAll('.pf-empty').length === 4 && x(document.querySelector('.pf-empty')).height > 30 && document.documentElement.scrollWidth <= innerWidth; }),
-    'Profile: a card for each of the five games; Phonemes has its chart (two lines in two colors, a hollow dot on each for the session that ended in game over), the other four say "No sessions yet"');
+      && document.querySelectorAll('.pf-empty').length === 5 && x(document.querySelector('.pf-empty')).height > 30 && document.documentElement.scrollWidth <= innerWidth; }),
+    'Profile: a card for each of the six games; Phonemes has its chart (two lines in two colors, a hollow dot on each for the session that ended in game over), the other five say "No sessions yet"');
   await pf.hover('[data-chart="phonemes"] svg', { position: { x: 200, y: 120 } }); await pg.waitForTimeout(100);
   ok(await pf.evaluate(() => { const tip = document.querySelector('[data-chart="phonemes"] .pf-tip'), box = tip.getBoundingClientRect(), host = tip.parentElement.getBoundingClientRect();
     return !tip.hidden && box.width > 100 && box.left >= host.left - 1 && box.right <= host.right + 1 && /^Run \d · /.test(tip.textContent) && /correct of \d+ cards/.test(tip.textContent) && /% errors \(\d+ of \d+ answers\)/.test(tip.textContent)
@@ -455,8 +455,8 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
   await pf.click('#reset');
   ok(await pf.evaluate(() => document.getElementById('reset').textContent === 'Click again to erase all history' && TeluguProgress.runCount() === 5), 'Profile: the first click only asks for a second one');
   await pf.click('#reset'); await pg.waitForTimeout(150);
-  ok(await pf.evaluate(() => TeluguProgress.runCount() === 0 && TeluguProgress.missCount() === 0 && document.querySelectorAll('.pf-empty').length === 5 && !document.querySelector('[data-chart]') && document.getElementById('stat').textContent === '0 sessions' && document.getElementById('reset').disabled),
-    'Profile: the second click erases every session and the Review list; the five cards are empty and the button has nothing left to erase');
+  ok(await pf.evaluate(() => TeluguProgress.runCount() === 0 && TeluguProgress.missCount() === 0 && document.querySelectorAll('.pf-empty').length === 6 && !document.querySelector('[data-chart]') && document.getElementById('stat').textContent === '0 sessions' && document.getElementById('reset').disabled),
+    'Profile: the second click erases every session and the Review list; the six cards are empty and the button has nothing left to erase');
   await pg.evaluate(() => { location.hash = ''; }); await pg.waitForTimeout(250);
   await pg.mouse.move(5, 5);
   rl = await reviewLook();
@@ -479,12 +479,34 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
       return { w: Math.min(...r.map(x => x.width)), cols: new Set(r.map(x => Math.round(x.left))).size, h: new Set(r.map(x => Math.round(x.height))).size, over: [...document.querySelectorAll('.cj')].filter(c => c.scrollWidth > c.clientWidth + 1).length }; }); };
     const k = await m(), ma = await m('మ'); await m('క');
     ok(k.w >= 175 && k.w < 200 && k.cols === 6 && k.h === 1 && k.over === 0 && ma.h === 1 && ma.over === 0, 'Signs & Conjuncts: the cards are narrow (' + Math.round(k.w) + 'px, six to a row at 1200px), all one height, and nothing spills out of one, after క (its fused క్ష with "usual త్ష") or మ'); }
+  // The Cases game: the sentence card above eight keys, four to a row, on a desktop and a phone. The longest sentence,
+  // with each word's sound and meaning under it, stays inside the card, and every key's name fits it.
+  for (const vp of [{ n: 'desktop', width: 1200, height: 800 }, { n: 'phone', width: 390, height: 780 }]) {
+    const cg = await b.newPage({ viewport: vp }); cg.on('pageerror', e => errs.push('cases game (' + vp.n + '): ' + e.message));
+    await cg.goto('http://localhost:8779/grammar/01_cases.html'); await cg.waitForTimeout(300);
+    await cg.evaluate(() => { const b = document.getElementById('word-by-word'); b.checked = true; b.dispatchEvent(new Event('change')); });
+    await cg.click('#setup-start'); await cg.waitForTimeout(150);
+    const lk = await cg.evaluate(() => { const x = e => e.getBoundingClientRect();
+      const longest = TeluguCases.cards.reduce((a, c) => c.s.words.length > a.s.words.length ? c : a);
+      GameCore.current.front(c => c === longest);
+      const card = x(document.getElementById('char-card')), keys = [...document.querySelectorAll('.cs-key')].map(x);
+      return { rows: [...new Set(keys.map(k => Math.round(k.top)))].length, perRow: keys.filter(k => Math.round(k.top) === Math.round(keys[0].top)).length,
+               wordsIn: [...document.querySelectorAll('#sn-te .w')].every(w => x(w).left >= card.left - .5 && x(w).right <= card.right + .5 && x(w).bottom <= card.bottom + .5),
+               namesFit: [...document.querySelectorAll('.cs-key .nm, .cs-key .ak')].every(s => s.scrollWidth <= s.parentElement.clientWidth + .5 && x(s).width <= x(s.parentElement).width + .5),
+               keysUnder: keys.every(k => k.top >= card.bottom), sideways: document.documentElement.scrollWidth > innerWidth, wbw: getComputedStyle(document.querySelector('#sn-te .s')).display !== 'none' }; });
+    ok(lk.rows === 2 && lk.perRow === 4 && lk.wordsIn && lk.namesFit && lk.keysUnder && !lk.sideways && lk.wbw,
+      'Cases game (' + vp.n + '): eight keys in two rows of four under the card; the longest sentence, word by word with sounds and meanings, stays inside the card; every key\'s name fits; nothing scrolls sideways');
+    await cg.close();
+  }
+  // The title on the home page: each card is drawn on a layer of its own all the time, so it sits at the same height turning
+  // and at rest (without it, the browser draws a stopped card as plain text a pixel away, and the title jumps after a flip)
+  ok(await pg.evaluate(() => [...document.querySelectorAll('#flip-title .flip-in')].every(e => getComputedStyle(e).willChange === 'transform')), 'Home: every card of the title flip keeps a layer of its own (will-change: transform), so the title does not jump after a flip');
   // The Pronouns game's table, with every cell filled in (all four cases): on a desktop it fits across, and the title of
   // 3rd Person · Masculine sits on one line beside its Here / There; on a phone it scrolls sideways, the row labels pinned.
   // Either way every form fits its cell. Then the Cases & Declension page: only its table scrolls sideways on a phone.
   for (const vp of [{ n: 'desktop', width: 1200, height: 800 }, { n: 'phone', width: 390, height: 780 }]) {
     const pp = await b.newPage({ viewport: vp }); pp.on('pageerror', e => errs.push('pronouns (' + vp.n + '): ' + e.message));
-    await pp.goto('http://localhost:8779/grammar/01_pronouns.html'); await pp.waitForTimeout(300); await pp.click('#setup-start'); await pp.waitForTimeout(150);
+    await pp.goto('http://localhost:8779/grammar/02_pronouns.html'); await pp.waitForTimeout(300); await pp.click('#setup-start'); await pp.waitForTimeout(150);
     const look = await pp.evaluate(() => {
       // write every form into its cell, as a whole session would
       document.querySelectorAll('.pr-cell').forEach(b => { b.innerHTML = TeluguPronouns.cells[b.dataset.cell].forms.map(f => '<span>' + f + '</span>').join(''); });

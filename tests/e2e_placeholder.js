@@ -44,7 +44,7 @@ ok(d.querySelector('.shell > .shell-head .eyebrow').textContent === 'Vocabulary'
 ok(!d.querySelector('.stepper') && !d.querySelector('.shell-foot') && !d.querySelector('#ls-done'), 'no Learn/Practice steps, footer, or "Completed" pill on a placeholder');
 ok(d.querySelector('.unit-icon').getAttribute('aria-hidden') === 'true', 'the icon is decorative');
 ok(load('reference/06_idioms.html').d.querySelector('.eyebrow').textContent === 'Reference', 'Reference placeholders carry the section\'s own name, read from units.js');
-ok(load('grammar/04_nouns.html').d.querySelector('h1').innerHTML === 'Nouns: Gender &amp; Number', 'text is escaped, not injected as HTML');
+ok(load('grammar/05_nouns.html').d.querySelector('h1').innerHTML === 'Nouns: Gender &amp; Number', 'text is escaped, not injected as HTML');
 
 // the API
 const L = w.LessonShell;

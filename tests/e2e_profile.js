@@ -32,7 +32,7 @@ const MISS = { 'phonemes|క': { game: 'phonemes', key: 'క', ask: 'telugu', no
     const h = first, { w, d, $ } = h, U = w.TeluguUnits;
     const cards = [...d.querySelectorAll('.pf-card')];
     ok(d.title === 'Profile' && d.querySelector('.g-header .g-title').textContent === 'Profile' && $('stat').textContent === '0 sessions', 'the page is titled "Profile"; nothing recorded reads "0 sessions"');
-    ok(cards.map(c => c.dataset.game).join() === 'phonemes,diacritics,conjuncts,words,grammar-pronouns' && !d.querySelector('[data-game="lookalikes"]') && cards.map(c => c.dataset.game).join() === U.all.filter(t => t.stats).map(t => t.id).join(), 'a card for each game that units.js marks `stats`, in app order; none for Lookalikes');
+    ok(cards.map(c => c.dataset.game).join() === 'phonemes,diacritics,conjuncts,words,grammar-cases,grammar-pronouns' && !d.querySelector('[data-game="lookalikes"]') && cards.map(c => c.dataset.game).join() === U.all.filter(t => t.stats).map(t => t.id).join(), 'a card for each game that units.js marks `stats`, in app order; none for Lookalikes');
     ok(cards.every(c => { const t = U.get(c.dataset.game); return c.querySelector('.pf-name').textContent === t.title && c.querySelector('.pf-icon').textContent === t.icon && c.querySelector('.pf-sub').textContent === t.desc; }), 'each card carries its tile\'s icon, title, and description');
     ok(cards.every(c => /^No sessions yet\. Play .+ to its end and it shows up here\.$/.test(c.querySelector('.pf-empty').textContent) && !c.querySelector('svg') && !c.querySelector('.pf-figs') && !c.querySelector('.pf-table')), 'with nothing recorded each card says so, and draws no chart');
     const zone = d.querySelector('.pf-danger'), FOLLOWS = 4;
@@ -48,7 +48,7 @@ const MISS = { 'phonemes|క': { game: 'phonemes', key: 'క', ask: 'telugu', no
       'the page uses the shared stylesheets and scripts, draws its charts itself (no library, nothing fetched), and reads the store only through progress.js');
     // a session finished somewhere else (a game in another tab) shows up without a reload
     w.TeluguProgress.run('conjuncts', { total: 40, correct: 40, attempts: 44 });
-    ok($('stat').textContent === '1 session' && d.querySelectorAll('.pf-empty').length === 4 && !!d.querySelector('[data-game="conjuncts"] svg') && !$('reset').disabled, 'a session recorded while the page is open appears at once: "1 session", a chart for Conjuncts, the reset button on');
+    ok($('stat').textContent === '1 session' && d.querySelectorAll('.pf-empty').length === 5 && !!d.querySelector('[data-game="conjuncts"] svg') && !$('reset').disabled, 'a session recorded while the page is open appears at once: "1 session", a chart for Conjuncts, the reset button on');
   }
 
   /* ══ with a history ══ */
@@ -57,7 +57,7 @@ const MISS = { 'phonemes|క': { game: 'phonemes', key: 'క', ask: 'telugu', no
     const card = id => d.querySelector(`.pf-card[data-game="${id}"]`), svg = id => card(id).querySelector('[data-chart] svg');
     const texts = (id, cls) => [...svg(id).querySelectorAll(cls ? 'text.' + cls : 'text:not([class])')].map(t => t.textContent);
     const figs = id => [...card(id).querySelectorAll('.pf-fig')].map(f => f.querySelector('.pf-fig-val').textContent + ' ' + f.querySelector('.pf-fig-lbl').textContent).join(' | ');
-    ok($('stat').textContent === '55 sessions' && d.querySelectorAll('.pf-empty').length === 2 && !!card('words').querySelector('.pf-empty') && !!card('grammar-pronouns').querySelector('.pf-empty') && !$('reset').disabled, '55 sessions across three games; Words and Pronouns, never played, still say so');
+    ok($('stat').textContent === '55 sessions' && d.querySelectorAll('.pf-empty').length === 3 && ['words', 'grammar-cases', 'grammar-pronouns'].every(g => !!card(g).querySelector('.pf-empty')) && !$('reset').disabled, '55 sessions across three games; Words, Cases, and Pronouns, never played, still say so');
     ok(figs('phonemes') === '14 sessions | 4% errors, last session | 4% fewest errors' && figs('conjuncts') === '1 session | 20% errors, last session | 20% fewest errors', 'three figures per card: sessions, the last error rate, the lowest: ' + figs('phonemes'));
 
     /* the chart: two lines against the same runs */
@@ -133,7 +133,7 @@ const MISS = { 'phonemes|క': { game: 'phonemes', key: 'క', ask: 'telugu', no
     { const s = JSON.parse(w.localStorage.getItem(KEY));
       ok(JSON.stringify(Object.keys(s).sort()) === '["cut","gone","misses","runs","v"]' && JSON.stringify([s.misses, s.runs, s.gone]) === '[{},{},{}]' && s.cut.misses > 0 && s.cut.misses === s.cut.runs,
         'nothing of them is left in the browser\'s storage, only when they were erased'); }
-    ok($('stat').textContent === '0 sessions' && d.querySelectorAll('.pf-empty').length === 5 && !d.querySelector('[data-chart]') && $('reset').disabled && $('reset').textContent === 'Reset statistics' && !$('reset').classList.contains('armed'), 'the page redraws empty, and the button goes back to rest with nothing left to erase');
+    ok($('stat').textContent === '0 sessions' && d.querySelectorAll('.pf-empty').length === 6 && !d.querySelector('[data-chart]') && $('reset').disabled && $('reset').textContent === 'Reset statistics' && !$('reset').classList.contains('armed'), 'the page redraws empty, and the button goes back to rest with nothing left to erase');
   }
 
   /* ══ Words: a card is a whole word, an answer is one of its sounds ══ */
@@ -143,7 +143,7 @@ const MISS = { 'phonemes|క': { game: 'phonemes', key: 'క', ask: 'telugu', no
     const h = load(PAGE, { storage: store({ words }) }), { w, d, $ } = h;
     const card = d.querySelector('.pf-card[data-game="words"]'), s = card.querySelector('[data-chart] svg');
     const figs = [...card.querySelectorAll('.pf-fig')].map(f => f.querySelector('.pf-fig-val').textContent + ' ' + f.querySelector('.pf-fig-lbl').textContent).join(' | ');
-    ok($('stat').textContent === '3 sessions' && d.querySelectorAll('.pf-empty').length === 4 && card.querySelector('.pf-name').textContent === 'Words', 'Words has a card and a chart like the other games');
+    ok($('stat').textContent === '3 sessions' && d.querySelectorAll('.pf-empty').length === 5 && card.querySelector('.pf-name').textContent === 'Words', 'Words has a card and a chart like the other games');
     ok(figs === '3 sessions | 0% errors, last session | 0% fewest errors' && [...s.querySelectorAll('text.end')].map(t => t.textContent).join() === '20,0%', 'its error rate is wrong answers out of all answers, not answers that were not a cleared word: ' + figs);
     const said = () => [...card.querySelector('.pf-tip').children].map(e => e.textContent).join(' / ');
     const key = k => s.dispatchEvent(new w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
@@ -167,7 +167,7 @@ const MISS = { 'phonemes|క': { game: 'phonemes', key: 'క', ask: 'telugu', no
     // runs of a game the app no longer has, and a store from the days of ✓ marks: neither upsets the page
     const old = { [KEY]: JSON.stringify({ v: 2, done: { phonemes: { at: 1, runs: 2, best: 90 } }, misses: {}, runs: { gone: [{ t: 1, n: 5, ok: 5, tries: 5, end: 'done' }], phonemes: [{ t: NOW, n: 51, ok: 51, tries: 51, end: 'done' }] } }) };
     const h = load(PAGE, { storage: old }), { d, $ } = h;
-    ok($('stat').textContent === '1 session' && d.querySelectorAll('.pf-card').length === 5 && d.querySelectorAll('[data-chart]').length === 1 && d.querySelector('[data-game="phonemes"] .pf-fig-val').textContent === '1', 'runs of a game that is no longer listed are not drawn; an old store with ✓ marks reads fine');
+    ok($('stat').textContent === '1 session' && d.querySelectorAll('.pf-card').length === 6 && d.querySelectorAll('[data-chart]').length === 1 && d.querySelector('[data-game="phonemes"] .pf-fig-val').textContent === '1', 'runs of a game that is no longer listed are not drawn; an old store with ✓ marks reads fine');
     ok([...d.querySelector('[data-game="phonemes"] svg').querySelectorAll('text.end')].map(t => t.textContent).join() === '51,0%', 'a session without a mistake reads 0% errors');
   }
   first.done();
