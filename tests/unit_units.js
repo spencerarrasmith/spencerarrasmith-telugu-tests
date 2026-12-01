@@ -34,7 +34,7 @@ ok(U.sections[0].tiles.map(t => t.id + ' ' + t.src).join() === 'links reference/
 // Grammar: Cases and Pronouns first (built games, charted), then Declension (still a placeholder, its id grammar-declension;
 // grammar-cases is the Cases game), Sentence Skeleton, Nouns … Indeclinables, numbered 01 to 09
 ok(U.sections[3].title === 'Grammar' && U.sections[3].tiles.map(t => t.id + ' ' + t.src).join() === 'grammar-cases grammar/01_cases.html,grammar-pronouns grammar/02_pronouns.html,grammar-declension grammar/03_declension.html,grammar-sentence grammar/04_sentence.html,grammar-nouns grammar/05_nouns.html,grammar-adjectives grammar/06_adjectives.html,grammar-verbs grammar/07_verbs.html,grammar-tenses grammar/08_tenses.html,grammar-indeclinables grammar/09_indeclinables.html'
-  && !U.get('grammar-cases').soon && U.get('grammar-cases').stats === true && U.get('grammar-cases').icon === 'లో' && U.label('grammar-cases') === 'Cases'
+  && !U.get('grammar-cases').soon && U.get('grammar-cases').stats === true && U.get('grammar-cases').icon === 'తో' && U.label('grammar-cases') === 'Cases'
   && !U.get('grammar-pronouns').soon && U.get('grammar-pronouns').stats === true && U.get('grammar-pronouns').icon === 'నేను' && U.label('grammar-pronouns') === 'Pronouns'
   && U.get('grammar-declension').title === 'Declension' && !!U.get('grammar-declension').soon && /verb/.test(U.get('grammar-declension').soon.practice) && /తన/.test(U.get('grammar-declension').soon.learn)
   && ['01_pronouns', '02_declension', '03_sentence', '04_nouns', '05_adjectives', '06_verbs', '07_tenses', '08_indeclinables'].every(f => !fs.existsSync(path.join(SITE_DIR, 'grammar', f + '.html')))
