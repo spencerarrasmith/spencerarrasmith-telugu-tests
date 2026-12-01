@@ -1,6 +1,6 @@
 const { SITE_DIR } = require('./config');
 const { JSDOM } = require('jsdom'); const fs = require('fs'), path = require('path');
-const dir = (SITE_DIR + '/'), page = 'reference/02_signs-conjuncts.html';
+const dir = (SITE_DIR + '/'), page = 'reference/03_signs-conjuncts.html';
 const raw = fs.readFileSync(dir + page, 'utf8');
 const html = raw.replace(/<link[^>]*>/g, '').replace(/<script src="([^"]+)"><\/script>/g, (m, src) => '<script>' + fs.readFileSync(path.resolve(dir, path.dirname(page), src), 'utf8') + '</script>');
 const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost/' + page });

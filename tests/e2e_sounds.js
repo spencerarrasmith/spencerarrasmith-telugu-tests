@@ -1,8 +1,8 @@
-// Sound Charts (reference/03_sound-charts.html): Telugu and English sounds on the IPA vowel chart and consonant grid.
+// Sound Charts (reference/04_sound-charts.html): Telugu and English sounds on the IPA vowel chart and consonant grid.
 // The page draws from telugu-data.js (letters, sounds, notation) and sound-charts-data.js (where each sound sits).
 const load = require('./harness');
 const fs = require('fs'), path = require('path'), { SITE_DIR } = require('./config');
-const PAGE = 'reference/03_sound-charts.html';
+const PAGE = 'reference/04_sound-charts.html';
 const h = load(PAGE), { w, d, ok, $ } = h;
 const TD = w.TeluguData, SD = w.SoundChartsData;
 const raw = fs.readFileSync(path.join(SITE_DIR, PAGE), 'utf8');

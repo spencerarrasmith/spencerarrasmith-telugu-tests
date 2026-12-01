@@ -1,10 +1,10 @@
 const { SITE_DIR } = require('./config');
-// Cases & Declension (reference/05_cases.html): how declension works, the eight cases of the book in their traditional
+// Cases & Declension (reference/06_cases.html): how declension works, the eight cases of the book in their traditional
 // order (each with the English question it answers, its ending, and sentences in English and in Telugu word by word:
 // the word, its sound, what it means), and a table of pronouns and a noun through all eight. Sounds in the reader's
 // notation. Its pronoun forms agree with the Pronouns game's table (grammar/pronouns-data.js).
 const { JSDOM } = require('jsdom'); const fs = require('fs'), path = require('path');
-const dir = (SITE_DIR + '/'), page = 'reference/05_cases.html';
+const dir = (SITE_DIR + '/'), page = 'reference/06_cases.html';
 const raw = fs.readFileSync(dir + page, 'utf8');
 const html = raw.replace(/<link[^>]*>/g, '').replace(/<script src="([^"]+)"><\/script>/g, (m, src) => '<script>' + fs.readFileSync(path.resolve(dir, path.dirname(page), src), 'utf8') + '</script>');
 const open = notation => new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost/' + page,

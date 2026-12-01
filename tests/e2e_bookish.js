@@ -1,8 +1,8 @@
 const { SITE_DIR } = require('./config');
-// Bookish Telugu (reference/04_bookish.html): the letters modern Telugu no longer uses (none of them is practiced in the
+// Bookish Telugu (reference/05_bookish.html): the letters modern Telugu no longer uses (none of them is practiced in the
 // games or on the keyboard), and how words taken from Sanskrit are spelled. Sounds in the reader's notation.
 const { JSDOM } = require('jsdom'); const fs = require('fs'), path = require('path');
-const dir = (SITE_DIR + '/'), page = 'reference/04_bookish.html';
+const dir = (SITE_DIR + '/'), page = 'reference/05_bookish.html';
 const raw = fs.readFileSync(dir + page, 'utf8');
 const html = raw.replace(/<link[^>]*>/g, '').replace(/<script src="([^"]+)"><\/script>/g, (m, src) => '<script>' + fs.readFileSync(path.resolve(dir, path.dirname(page), src), 'utf8') + '</script>');
 const open = notation => new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost/' + page,

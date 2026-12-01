@@ -136,7 +136,7 @@ const IPA_ONLY = /[ɡʂʈɖɳɲŋʃʰʱɽːɦʒʋɭ]/;                        //
 
   /* ── Signs & Conjuncts reference ── */
   {
-    const h = load('reference/02_signs-conjuncts.html', ISO); const { w, d } = h, D = w.TeluguData, SD = w.SignsConjunctsData;
+    const h = load('reference/03_signs-conjuncts.html', ISO); const { w, d } = h, D = w.TeluguData, SD = w.SignsConjunctsData;
     const heads = [...d.querySelectorAll('#chart thead th.s small')].map(s => s.textContent), rowsH = [...d.querySelectorAll('#chart tbody th.row small')].map(s => s.textContent);
     ok(heads.join(' ') === SD.SIGN_ORDER.map(s => D.signs.find(g => g.sign === s).isoSound).join(' ') && heads[0] === 'ā' && heads.includes('aṁ'), 'Signs & Conjuncts: column heads give what each sign adds, in ISO (ā … aṁ aḥ)');
     ok(rowsH[0] === 'ka' && rowsH.join(' ') === D.letters.filter(l => l.cat !== 'Vowel').map(l => l.iso).join(' '), 'Signs & Conjuncts: row heads spell each letter (ka kha …)');
@@ -173,7 +173,7 @@ const IPA_ONLY = /[ɡʂʈɖɳɲŋʃʰʱɽːɦʒʋɭ]/;                        //
   /* ── no page prints a sound without asking the notation ── */
   {
     const fs = require('fs'), path = require('path'), { SITE_DIR } = require('./config');
-    const pages = ['alphabet/01_phonemes.html', 'alphabet/02_diacritics.html', 'alphabet/03_conjuncts.html', 'training/02_lookalike-builder.html', 'training/03_lookalikes.html', 'reference/02_signs-conjuncts.html', 'training/01_review.html', 'lesson-template.html'];
+    const pages = ['alphabet/01_phonemes.html', 'alphabet/02_diacritics.html', 'alphabet/03_conjuncts.html', 'training/02_lookalike-builder.html', 'training/03_lookalikes.html', 'reference/03_signs-conjuncts.html', 'training/01_review.html', 'lesson-template.html'];
     const bad = [];
     pages.forEach(f => { const s = fs.readFileSync(path.join(SITE_DIR, f), 'utf8').split('<script>').pop();
       s.split('\n').forEach((ln, i) => { const code = ln.replace(/\/\/.*$/, '');

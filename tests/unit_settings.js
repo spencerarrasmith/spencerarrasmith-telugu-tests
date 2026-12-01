@@ -113,7 +113,7 @@ const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDi
 const pages = walk(SITE_DIR).filter(f => f.endsWith('.html')).map(f => [path.relative(SITE_DIR, f), fs.readFileSync(f, 'utf8')]);
 const needs = pages.filter(([, s]) => /<script src="(\.\.\/)?telugu-data\.js">/.test(s));
 const bad = needs.filter(([, s]) => !/<script src="(\.\.\/)?settings\.js"><\/script>\s*(<script src="(\.\.\/)?units\.js"><\/script>\s*)?<script src="(\.\.\/)?telugu-data\.js">/.test(s)).map(([f]) => f);
-ok(needs.length === 16 && bad.length === 0, 'every page that loads telugu-data.js loads settings.js first (' + needs.length + ' pages) ' + bad.join(', '));
+ok(needs.length === 17 && bad.length === 0, 'every page that loads telugu-data.js loads settings.js first (' + needs.length + ' pages) ' + bad.join(', '));
 const idx = pages.find(([f]) => f === 'index.html')[1];
 ok(/<script src="settings\.js"><\/script>\s*<script src="units\.js">/.test(idx), 'the home page loads settings.js before units.js');
 const setters = pages.filter(([, s]) => /Settings\.set\(|TeluguSettings\.set\(/.test(s)).map(([f]) => f);
@@ -122,8 +122,8 @@ ok(setters.join() === 'index.html,training/04_keyboard.html' && !/Settings\.set\
 // every page that shows Telugu loads settings.js, for its font: all but the "Coming soon" pages (whose only Telugu is the
 // unit's icon, which keeps the app's own font) and the External Links page (none)
 const without = pages.filter(([, s]) => !/<script src="(\.\.\/)?settings\.js"><\/script>/.test(s));
-ok(without.every(([f, s]) => /LessonShell\.placeholder\(/.test(s) || f === 'reference/00_external.html') && without.length === 31,
-  'every page with Telugu on it loads settings.js, and so the chosen font; only the 30 "Coming soon" pages and External Links do not: ' + without.filter(([f, s]) => !/LessonShell\.placeholder\(/.test(s)).map(([f]) => f).join(', '));
+ok(without.every(([f, s]) => /LessonShell\.placeholder\(/.test(s) || f === 'reference/00_external.html') && without.length === 28,
+  'every page with Telugu on it loads settings.js, and so the chosen font; only the 27 "Coming soon" pages and External Links do not: ' + without.filter(([f, s]) => !/LessonShell\.placeholder\(/.test(s)).map(([f]) => f).join(', '));
 const direct = walk(SITE_DIR).filter(f => /\.(html|js)$/.test(f) && !f.endsWith('settings.js')).filter(f => fs.readFileSync(f, 'utf8').includes(KEY)).map(f => path.relative(SITE_DIR, f));
 ok(direct.length === 0, 'nothing but settings.js touches its storage key ' + direct.join(', '));
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);
